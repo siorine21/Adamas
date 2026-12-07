@@ -49,13 +49,13 @@ const flatten = (s) => s.replace(/[\n\r　\s]+/g, " ").trim();
 
 /* ---- 内定データに出てくる特性を集める ---- */
 const need = new Set();
-for (const f of ["src/data/confirmed.ts", "src/data/dex.ts", "src/data/dexDark.ts"]) {
+for (const f of ["src/data/confirmed.ts", "src/data/dex.ts", "src/data/dexAll.ts"]) {
   const t = fs.readFileSync(path.join(ROOT, f), "utf8");
   // confirmed.ts: abilities: ["いかく", "だっぴ"]
   for (const m of t.matchAll(/abilities: \[([^\]]*)\]/g)) {
     for (const a of m[1].matchAll(/"([^"]+)"/g)) need.add(a[1]);
   }
-  // dex.ts / dexDark.ts: F("通常", [...], B(...), "いかく/だっぴ")
+  // dex.ts / dexAll.ts: F("通常", [...], B(...), "いかく/だっぴ")
   for (const m of t.matchAll(/B\([^)]*\), "([^"]*)"\)/g)) {
     for (const a of m[1].split("/")) if (a.trim()) need.add(a.trim());
   }

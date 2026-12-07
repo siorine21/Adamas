@@ -328,7 +328,8 @@ label.fld > span { display: block; font-size: 11px; color: var(--dim); margin-bo
 /* ---------- moves editor ---------- */
 .move-row {
   display: grid;
-  grid-template-columns: 1fr;
+  /* 1fr だと列の最小幅が中身（長い技名＋威力の表示）になり、360px幅で横にはみ出す */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 6px;
   border: 1px solid var(--line);

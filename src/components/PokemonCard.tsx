@@ -29,7 +29,7 @@ export function PokemonCard({ entry, starDisabled, itemDuplicated, collapsed, on
       value: i.name,
       label: i.name,
       sub: i.effect,
-      note: i.mc ? <span className="amber badge-mc" title="レギュM-Cで追加">M-C</span> : undefined,
+      note: i.reg ? <span className="amber badge-mc" title={`レギュ${i.reg}で追加`}>{i.reg}</span> : undefined,
     })),
   ], []);
   const form = entry.forms[entry.activeForm] ?? entry.forms[0];
