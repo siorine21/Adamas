@@ -30,11 +30,12 @@ import { BulkTuner } from "./BulkTuner";
 type Dir = "toThreat" | "toSelf";
 
 const ATK_ITEMS = [
-  "（なし）", "こだわりハチマキ", "こだわりメガネ", "いのちのたま", "たつじんのおび", "タイプ強化アイテム",
+  "（なし）", "こだわりハチマキ", "こだわりメガネ", // レギュM-Dで解禁
+  "いのちのたま", "たつじんのおび", "タイプ強化アイテム",
   "ノーマルジュエル", // レギュM-Cで解禁
 ];
 const DEF_ITEMS = [
-  "（なし）", "とつげきチョッキ", "しんかのきせき",
+  "（なし）", "とつげきチョッキ", // レギュM-Dで解禁（しんかのきせきはチャンピオンズに無い）
   "ふうせん", // レギュM-Cで解禁（じめん技を無効化）
   "きあいのタスキ", // HP満タンから倒れる一撃を1で耐える（確定数に反映）
 ];
@@ -49,6 +50,10 @@ const ATK_ABILITIES = [
   // レギュM-Cの追加ポケモンが持つもの（テクニシャンはハッサム等も該当）
   "テクニシャン", "パンクロック", "そうだいしょう",
   "スキルリンク", // 連続技が必ず最大回数（メガヘラクロス・ドデカバシ）
+  // レギュM-Dの追加ポケモンが持つもの
+  "トランジスタ", "りゅうのあぎと", "スロースタート", "どくぼうそう", "とくじょう",
+  "もらいび（発動後）", // ほのお技を受けて発動した状態（ヒードラン等）
+  "てんねん", "きもったま", "すりぬけ",
   // タイプが変わる特性。撃つ技のタイプが変わるので相性・一致も変わる
   "へんげんじざい", "リベロ",
   "スカイスキン", "フェアリースキン", "フリーズスキン", "ドラゴンスキン", "うるおいボイス",
@@ -63,6 +68,7 @@ const DEF_ABILITIES = [
   "パンクロック",   // 音技のダメージを半減（ストリンダー）
   // ダメージは変えず、確定数の判定に効くもの
   "がんじょう", "ばけのかわ",
+  "てんねん", // 受けるとき相手の攻撃ランクを無視（ヘイラッシャ等）
 ];
 /** ノーマル技が何タイプになるか（注記の文言用。計算の本体は src/calc.ts） */
 const SKIN_NOTE: Record<string, string> = {
@@ -729,9 +735,9 @@ export function DamageTab() {
           <label><input type="checkbox" checked={crit} onChange={(e) => setCrit(e.target.checked)} />急所</label>
           <label><input type="checkbox" checked={helpingHand} onChange={(e) => setHelpingHand(e.target.checked)} />てだすけ(×1.5)</label>
           <label><input type="checkbox" checked={burn} onChange={(e) => setBurn(e.target.checked)} />やけど(物理半減)</label>
-          <label title="こんじょう・からげんき系の条件">
+          <label title="こんじょう・からげんき・どくぼうそう（どく・もうどく）の条件">
             <input type="checkbox" checked={atkStatused} onChange={(e) => setAtkStatused(e.target.checked)} />
-            状態異常(こんじょう)
+            状態異常(こんじょう・どくぼうそう)
           </label>
           <label title="しんりょく・もうか・げきりゅう・むしのしらせの条件">
             <input type="checkbox" checked={atkPinch} onChange={(e) => setAtkPinch(e.target.checked)} />
@@ -1120,6 +1126,7 @@ function HitsPicker({ hits, auto, choice, onChange, moveName }: {
 const NOT_MAIN = new Set([
   "だいばくはつ", "じばく", "ミストバースト", // 自分が倒れる
   "はかいこうせん", "ギガインパクト", "すてみタックル", // 反動・次のターン動けない
+  "てっていこうせん", "ビックリヘッド", // 自分のHPを半分失う（メガヒードラン等が覚える）
   "アイアンローラー", // フィールドが無いと失敗する
   "きあいパンチ", // 先に攻撃を受けると失敗する
   "ソーラービーム", "ソーラーブレード", "ゴッドバード", // 溜めが要る

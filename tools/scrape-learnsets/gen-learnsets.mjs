@@ -1,18 +1,33 @@
 /*
- * champ_moves.json（scrape.cjs の出力）から src/data/moves.ts の LEARNSETS ブロックを
- * 再生成する。MOVE_LIB に存在する技名のみを、MOVE_LIB の並び順で収録する。
+ * src/data/moves.ts の LEARNSETS ブロック（はがね・あく系統の習得技）を再生成する。
+ * MOVE_LIB に存在する技名のみを、MOVE_LIB の並び順で収録する。
  * 実行: node tools/scrape-learnsets/gen-learnsets.mjs
+ *
+ * 出典の優先順:
+ *   1. GameWith の図鑑データ（tools/gamewith-data/gamewith_data.json・最新レギュ時点）
+ *   2. 無ければ、以前の個別ページの取得結果（はがね＝AppMedia champ_moves.json、あく＝GameWith）
+ * どちらにも下の EXTRA（足す）/ EXCLUDE（外す）を重ねる（実機確認ぶんの補正）。
+ *
+ * 2026/12 に図鑑データと以前の習得表（AppMedia＋補正）を突き合わせ、レギュM-Dで増えた技
+ * （じこあんじ・じゃれつく 等）と、以前の読み取りで落ちていた ＤＤラリアット 以外は全件一致した。
  */
 import fs from "node:fs";
+import { libraryNames, loadGameWith } from "../gamewith-data/gw-lookup.mjs";
 
 const MOVES = "src/data/moves.ts";
 const cm = JSON.parse(fs.readFileSync("tools/scrape-learnsets/champ_moves.json", "utf8"));
 const src = fs.readFileSync(MOVES, "utf8");
 const head = src.slice(0, src.indexOf("/* ===="));
-const lib = [...head.matchAll(/M\("([^"]+)"/g)].map((m) => m[1]);
-const order = new Map(lib.map((n, i) => [n, i]));
+const { lib, order, toLib } = libraryNames(src);
 const libset = new Set(lib);
 const missing = [];
+const GW = loadGameWith();
+const GW_SOURCE = `GameWith図鑑データ（${GW.data.regulations.at(-1).replace("レギュレーション", "レギュ")}・${GW.data.fetchedAt}）`;
+/** 図鑑データの習得技（ライブラリの表記に直したもの）。無ければ null */
+const gwMoves = (t) => {
+  const p = GW.pokemon(t);
+  return p && p.moves.length ? p.moves.map(toLib).filter(Boolean) : null;
+};
 
 /* AppMedia の表には無いが、二つ目の出典（GameWith）にはある技。
    AppMedia のページはレギュM-Cで解禁された技が反映されていないことがある。
@@ -58,18 +73,10 @@ const DARK = ["アローラペルシアン","ブラッキー","ヘルガー","�
  "ゴロンダ","カラマネロ","ガオガエン","フォクスライ","オーロンゲ","モルペコ","マスカーニャ","マフィティフ",
  "ヒスイダイケンキ","ハリーマン","ギャラドス"];
 
-/** GameWith 由来（裏取り用・あくの主データ）。
- *  scrape-gamewith.cjs で引けなかった系統（アローラペルシアン等）は、
- *  内定全種族の取得（scrape-threats.cjs → gamewith_threat_moves.json）で補う */
-const gw = (() => {
-  const read = (p) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : {});
-  const base = read("tools/scrape-learnsets/gamewith_moves.json");
-  const threats = read("tools/scrape-learnsets/gamewith_threat_moves.json");
-  for (const [t, v] of Object.entries(threats)) {
-    if (!(base[t]?.length) && v.moves?.length) base[t] = v.moves;
-  }
-  return base;
-})();
+/** 以前の GameWith 個別ページの取得結果（scrape-gamewith.cjs）。図鑑データに無い系統だけの予備 */
+const gw = fs.existsSync("tools/scrape-learnsets/gamewith_moves.json")
+  ? JSON.parse(fs.readFileSync("tools/scrape-learnsets/gamewith_moves.json", "utf8"))
+  : {};
 
 const clean = (names, t) => {
   const drop = new Set(EXCLUDE[t] || []);
@@ -79,27 +86,24 @@ const clean = (names, t) => {
 };
 
 const blocks = [
-  ...STEEL.map((t) => {
-    const mv = clean([...(cm[t] || []), ...(EXTRA[t] || [])], t);
-    const src = EXTRA[t] || EXCLUDE[t]
-      ? "AppMedia個別ページ＋補正（GameWith・実機確認）2026/9"
-      : "AppMedia個別ページ（チャンピオンズ覚えるワザ）2026/9";
-    return `  "${t}": { status: "full", source: "${src}", moves: [${mv.map((m) => `"${m}"`).join(", ")}] },`;
-  }),
-  ...DARK.map((t) => {
-    const mv = clean([...(gw[t] || []), ...(EXTRA[t] || [])], t);
-    // 取得できなかった系統は収録しない（空の習得表を置くと「覚える技なし」に見えるため）
-    if (mv.length === 0) { missing.push(t); return null; }
-    return `  "${t}": { status: "full", source: "GameWith個別ページ（チャンピオンズ覚えるワザ）2026/9", moves: [${mv.map((m) => `"${m}"`).join(", ")}] },`;
-  }).filter(Boolean),
+  ...[...STEEL.map((t) => [t, "AppMedia個別ページ", cm[t]]), ...DARK.map((t) => [t, "GameWith個別ページ", gw[t]])]
+    .map(([t, oldLabel, oldMoves]) => {
+      const fromGw = gwMoves(t);
+      const mv = clean([...(fromGw ?? oldMoves ?? []), ...(EXTRA[t] || [])], t);
+      // 取得できなかった系統は収録しない（空の習得表を置くと「覚える技なし」に見えるため）
+      if (mv.length === 0) { missing.push(t); return null; }
+      const base = fromGw ? GW_SOURCE : `${oldLabel}（チャンピオンズ覚えるワザ）2026/9`;
+      const label = EXTRA[t] || EXCLUDE[t] ? `${base}＋補正（実機確認）` : base;
+      return `  "${t}": { status: "full", source: "${label}", moves: [${mv.map((m) => `"${m}"`).join(", ")}] },`;
+    }).filter(Boolean),
 ];
 
 const ls = `/* ============================================================
    種族別習得技データベース（ポケモンチャンピオンズ準拠）
-   出典: はがね系統は AppMedia、あく系統は GameWith の
-        チャンピオンズ各ポケモン個別ページの「チャンピオンズで覚える技」表。
-        tools/scrape-learnsets で描画取得したデータから自動生成。
-        （同ページに並ぶ本編の技マシン／タマゴ技表は含めない＝チャンピオンズでは使えない）
+   出典: GameWith の図鑑データ（内定ポケモン一覧に埋め込まれたもの・最新レギュ時点）。
+        tools/gamewith-data で取得し、tools/scrape-learnsets/gen-learnsets.mjs で自動生成。
+        実機確認で分かった差は gen-learnsets.mjs の EXTRA / EXCLUDE で補正している。
+        （以前ははがね＝AppMedia、あく＝GameWith の個別ページの表を描画取得していた）
         メガ/フォルムは基本種の習得を共有。
    ※レギュレーションで使用禁止の技は別管理（このファイルの BANNED_MOVES）。
    ※未収録の種族は全技ライブラリ＋「習得可否未検証」警告で表示。

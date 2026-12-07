@@ -1,11 +1,11 @@
 /* ---------- チャンピオンズ版の威力・命中率・PP（本編との差分） ----------
-   出典: GameWith「ポケモンチャンピオンズ 技（わざ）一覧」および各ポケモン個別ページ。
-        tools/scrape-learnsets/scrape-gamewith.cjs で取得 → 本ファイルを自動生成。
+   出典: GameWith の図鑑データ（内定ポケモン一覧に埋め込まれた全技の性能・最新レギュ時点）。
+        tools/gamewith-data/fetch-gamewith-data.mjs で取得 → 本ファイルを自動生成。
    ・MOVE_LIB / MOVE_META（PokeAPI＝本編値）に対する上書き。本編と同じ値は載せない。
    ・命中率 0 は「必中（命中判定なし）」。GameWith の「-」がこれに当たる。
    ・威力変動技（MOVE_LIB で威力0）は対象外。手動で威力を入れるため。
-   ・照合できた技 508/833 のうち、差があるのは 410 技
-     （うち威力が違うのは 11 技＝チャンピオンズで強化された専用技）。
+   ・照合できた技 522/833 のうち、差があるのは 423 技
+     （うち威力が違うのは 12 技＝チャンピオンズで強化された専用技）。
      未照合の技は本編値のままなので、値がずれている可能性がある。
    ・再生成: node tools/gen-champ-stats/gen-champ-stats.mjs */
 export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: number }> = {
@@ -33,6 +33,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "がむしゃら": { pp: 8 },
   "じたばた": { pp: 16 },
   "つのドリル": { pp: 8 },
+  "にぎりつぶす": { pp: 8 },
   "ハサミギロチン": { pp: 8 },
   "はかいこうせん": { pp: 8 },
   "ばくおんぱ": { pp: 12 },
@@ -48,8 +49,9 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "あさのひざし": { pp: 8 },
   "いばる": { pp: 16 },
   "いやしのすず": { pp: 8 },
-  "いやなおと": { pp: 20 },
+  "いやなおと": { acc: 100, pp: 20 },
   "うたう": { pp: 16 },
+  "うつしえ": { pp: 12 },
   "おかたづけ": { pp: 12 },
   "おさきにどうぞ": { pp: 16 },
   "おたけび": { pp: 20 },
@@ -83,8 +85,11 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "アンコール": { pp: 8 },
   "コートチェンジ": { pp: 12 },
   "シンプルビーム": { pp: 16 },
+  "テクスチャー": { pp: 20 },
+  "テクスチャー2": { pp: 20 },
   "バトンタッチ": { pp: 20 },
   "ミラータイプ": { pp: 16 },
+  "ミルクのみ": { pp: 8 },
   "メロメロ": { pp: 16 },
   "リサイクル": { pp: 12 },
   "ロックオン": { pp: 8 },
@@ -105,6 +110,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "アーマーキャノン": { pp: 8 },
   "だいもんじ": { pp: 8 },
   "れんごく": { pp: 8 },
+  "マグマストーム": { pp: 8 },
   "ねっぷう": { pp: 12 },
   "かえんほうしゃ": { pp: 16 },
   "ふんえん": { pp: 16 },
@@ -149,6 +155,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "10まんボルト": { pp: 16 },
   "ほうでん": { pp: 16 },
   "オーバードライブ": { pp: 12 },
+  "サンダープリズン": { pp: 16 },
   "エレキネット": { pp: 16 },
   "チャージビーム": { pp: 12 },
   "エレキボール": { pp: 12 },
@@ -162,6 +169,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "リーフブレード": { pp: 16 },
   "タネばくだん": { pp: 16 },
   "ドラムアタック": { pp: 12 },
+  "Ｇのちから": { power: 90, pp: 12 },
   "トリックフラワー": { pp: 12 },
   "トロピカルキック": { power: 85, pp: 16 },
   "タネマシンガン": { pp: 20 },
@@ -197,7 +205,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "トリプルアクセル": { pp: 12 },
   "ふぶき": { pp: 8 },
   "れいとうビーム": { pp: 12 },
-  "こおりのいぶき": { pp: 12 },
+  "こおりのいぶき": { acc: 100, pp: 12 },
   "こごえるかぜ": { pp: 16 },
   "ぜったいれいど": { pp: 8 },
   "くろいきり": { pp: 20 },
@@ -277,6 +285,8 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "しねんのずつき": { pp: 16 },
   "バリアーラッシュ": { power: 90, pp: 12 },
   "みらいよち": { pp: 12 },
+  "ミストボール": { pp: 8 },
+  "ラスターパージ": { pp: 8 },
   "サイコキネシス": { pp: 12 },
   "ぶきみなじゅもん": { pp: 8 },
   "サイコショック": { pp: 12 },
@@ -320,7 +330,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "がんせきほう": { pp: 8 },
   "もろはのずつき": { pp: 8 },
   "ストーンエッジ": { pp: 8 },
-  "いわなだれ": { pp: 12 },
+  "いわなだれ": { acc: 95, pp: 12 },
   "がんせきアックス": { pp: 16 },
   "がんせきふうじ": { pp: 16 },
   "うちおとす": { pp: 16 },
@@ -349,10 +359,12 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "きょけんとつげき": { pp: 8 },
   "げきりん": { pp: 12 },
   "ドラゴンダイブ": { pp: 12 },
+  "いっちょうあがり": { pp: 12 },
   "ドラゴンクロー": { pp: 16 },
   "ドラゴンテール": { pp: 12 },
   "ワイドブレイカー": { pp: 16 },
   "ドラゴンアロー": { pp: 12 },
+  "ドラゴンエナジー": { pp: 8 },
   "りゅうせいぐん": { pp: 8 },
   "スケイルノイズ": { pp: 8 },
   "りゅうのはどう": { pp: 12 },
@@ -361,6 +373,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "ドラゴンエール": { pp: 16 },
   "イカサマ": { pp: 16 },
   "ドゲザン": { pp: 12 },
+  "ＤＤラリアット": { pp: 12 },
   "かみくだく": { pp: 16 },
   "くらいつく": { pp: 12 },
   "じごくづき": { pp: 16 },
@@ -389,7 +402,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "アイアンテール": { pp: 16 },
   "コメットパンチ": { pp: 12 },
   "アイアンヘッド": { pp: 16 },
-  "はがねのつばさ": { pp: 20 },
+  "はがねのつばさ": { acc: 100, pp: 20 },
   "スマートホーン": { pp: 12 },
   "バレットパンチ": { pp: 20 },
   "トラバサミ": { pp: 16 },
@@ -400,7 +413,7 @@ export const CHAMP_STATS: Record<string, { power?: number; acc?: number; pp?: nu
   "てっていこうせん": { pp: 8 },
   "ゴールドラッシュ": { acc: 95, pp: 8 },
   "ラスターカノン": { pp: 12 },
-  "きんぞくおん": { pp: 20 },
+  "きんぞくおん": { acc: 100, pp: 20 },
   "たてこもる": { pp: 12 },
   "てっぺき": { pp: 16 },
   "キングシールド": { pp: 8 },

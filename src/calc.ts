@@ -139,8 +139,11 @@ export function computeDamage(p: DamageParams): DamageResult | null {
     return { rolls: [], eff: 0, immune: true, immuneReason: "まもる" };
   }
 
+  // きもったま: ノーマル・かくとう技がゴーストにも当たる（ゴーストへの相性を等倍として数える）
+  const scrappy = atkAbility === "きもったま" && (moveType === "ノーマル" || moveType === "かくとう");
   let eff = 1;
   for (const t of defTypes) {
+    if (scrappy && t === "ゴースト") continue;
     const m = (CHART[moveType] || {})[t];
     if (m !== undefined) eff *= m;
   }
@@ -168,6 +171,8 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   if (atkAbility === "パンクロック" && flags.includes("sound")) bpMods.push(5325);
   if (atkAbility === "とうそうしん" && rivalry === "同性") bpMods.push(M(1.25));
   if (atkAbility === "とうそうしん" && rivalry === "異性") bpMods.push(M(0.75));
+  // どくぼうそう: どく・もうどくのとき物理技。本編は ×1.5 だが、チャンピオンズはレギュM-Dで ×2 に調整
+  if (atkAbility === "どくぼうそう" && atkStatused && category === "物理") bpMods.push(M(2));
   // そうだいしょう: 倒れた味方1体につき10%。効果の文言は「攻撃・特攻が上がる」だが、
   // 計算上は威力の連鎖に入る（本家と同じ扱い）。5体で打ち止め。
   if (atkAbility === "そうだいしょう" && alliesFainted > 0) {
@@ -190,6 +195,11 @@ export function computeDamage(p: DamageParams): DamageResult | null {
 
   /* ---------- ② 攻撃の補正 ---------- */
   let aRank = atkRank, dRank = defRank;
+  // とくじょう（メガシャリタツ）: 登場時に特攻+1。ランク欄とは別に、特殊技なら1段階足す
+  if (atkAbility === "とくじょう" && category === "特殊") aRank = Math.min(6, aRank + 1);
+  // てんねん: 攻撃側なら相手の防御ランクを、防御側なら相手の攻撃ランクを無視する
+  if (atkAbility === "てんねん") dRank = 0;
+  if (dAbil === "てんねん") aRank = 0;
   if (crit) { aRank = Math.max(0, aRank); dRank = Math.min(0, dRank); }
   let A = rankMul(atkStat, aRank);
   // はりきりだけは連鎖に入らず単独で掛かる
@@ -198,6 +208,11 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   if (atkAbility === "ちからもち" || atkAbility === "ヨガパワー") atMods.push(M(2));
   if (atkAbility === "こんじょう" && atkStatused) atMods.push(M(1.5));
   if (atkAbility === "サンパワー" && category === "特殊" && weather === "にほんばれ") atMods.push(M(1.5));
+  // レギュM-Dの追加ポケモンの特性（本家と同じく攻撃の補正の連鎖に入る）
+  if (atkAbility === "トランジスタ" && moveType === "でんき") atMods.push(5325); // 第9世代以降は ×1.3
+  if (atkAbility === "りゅうのあぎと" && moveType === "ドラゴン") atMods.push(M(1.5));
+  if (atkAbility === "スロースタート" && category === "物理") atMods.push(M(0.5));
+  if (atkAbility === "もらいび（発動後）" && moveType === "ほのお") atMods.push(M(1.5));
   // ピンチ特性（自分のHPが1/3以下で該当タイプの攻撃が1.5倍）
   const PINCH: Record<string, string> = {
     "しんりょく": "くさ", "もうか": "ほのお", "げきりゅう": "みず", "むしのしらせ": "むし",
@@ -234,7 +249,8 @@ export function computeDamage(p: DamageParams): DamageResult | null {
 
   /* ---------- ⑤ 最終補正（乱数のあと・まとめて1回だけ丸める） ---------- */
   const finalMods: number[] = [];
-  if (wall && !crit) finalMods.push(spread ? 2732 : 2048);
+  // 壁。すりぬけ（ハブネーク・ドラパルト等）は無視する
+  if (wall && !crit && atkAbility !== "すりぬけ") finalMods.push(spread ? 2732 : 2048);
   if (atkAbility === "スナイパー" && crit) finalMods.push(M(1.5));
   if (item === "いのちのたま") finalMods.push(5324);
   if (item === "たつじんのおび" && eff > 1) finalMods.push(4915);

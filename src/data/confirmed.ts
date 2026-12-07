@@ -14,14 +14,18 @@ const B = (h: number, a: number, b: number, c: number, d: number, s: number): St
   ({ H: h, A: a, B: b, C: c, D: d, S: s });
 
 /* ============================================================
-   ポケモンチャンピオンズ 内定ポケモン全352フォルム（レギュM-C時点）
+   ポケモンチャンピオンズ 内定ポケモン全384フォルム（レギュM-D時点）
    出典: ユーザー提供「内定ポケモン一覧」スプレッドシート（M-Bまでの317フォルム）
         （No.・名前・種族値・特性は当該一次ソースに一致）
         M-Cの追加35フォルムは、本編既存分は PokeAPI（tools/gen-confirmed）から生成、
         チャンピオンズ独自のメガシンカ5体は tools/fetch-pages で取得した攻略サイトの値。
-   ※タイプ・種族値は全352フォルムを PokeAPI（本編データ）と突き合わせ済み。
+        M-Dの追加32フォルム（ヒードラン・レジ系・ラティ・シャリタツ等）は GameWith の
+        図鑑データ（tools/gamewith-data）から生成し、PokeAPI とも全件一致を確認した。
+   ※タイプ・種族値は全フォルムを PokeAPI（本編データ）と突き合わせ済み。
      Z-A由来のメガも PokeAPI に載ったので、以前 typeVerified:false だった31件も
      照合できて全件 true になった。検算: node tools/audit-types/audit-types.mjs
+   ※GameWith の図鑑データとも 種族値・タイプ・特性 が全件一致（2026/12）。
+     検算: node tools/gamewith-data/sync-confirmed.mjs
    ============================================================ */
 export const CONFIRMED: ConfirmedMon[] = [
   { no: 3, name: "フシギバナ", types: ["くさ", "どく"], base: B(80, 82, 83, 100, 100, 80), abilities: ["しんりょく", "ようりょくそ"], total: 525, typeVerified: true },
@@ -45,7 +49,7 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 36, name: "メガピクシー", types: ["フェアリー", "ひこう"], base: B(95, 80, 93, 135, 110, 70), abilities: ["マジックミラー"], total: 583, typeVerified: true },
   { no: 38, name: "アローラキュウコン", types: ["こおり", "フェアリー"], base: B(73, 67, 75, 81, 100, 109), abilities: ["ゆきがくれ", "ゆきふらし"], total: 505, typeVerified: true },
   { no: 38, name: "キュウコン", types: ["ほのお"], base: B(73, 76, 75, 81, 100, 100), abilities: ["もらいび", "ひでり"], total: 505, typeVerified: true },
-{ no: 40, name: "プクリン", types: ["ノーマル", "フェアリー"], base: B(140, 70, 45, 85, 50, 45), abilities: ["メロメロボディ", "かちき", "おみとおし"], total: 435, typeVerified: true },
+  { no: 40, name: "プクリン", types: ["ノーマル", "フェアリー"], base: B(140, 70, 45, 85, 50, 45), abilities: ["メロメロボディ", "かちき", "おみとおし"], total: 435, typeVerified: true },
   { no: 45, name: "ラフレシア", types: ["くさ", "どく"], base: B(75, 80, 85, 110, 90, 50), abilities: ["ようりょくそ", "ほうし"], total: 490, typeVerified: true },
   { no: 53, name: "アローラペルシアン", types: ["あく"], base: B(65, 60, 60, 75, 65, 115), abilities: ["ファーコート", "テクニシャン", "びびり"], total: 440, typeVerified: true },
   { no: 53, name: "ペルシアン", types: ["ノーマル"], base: B(65, 70, 60, 65, 65, 115), abilities: ["じゅうなん", "テクニシャン", "きんちょうかん"], total: 440, typeVerified: true },
@@ -138,13 +142,18 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 323, name: "バクーダ", types: ["ほのお", "じめん"], base: B(70, 100, 70, 105, 75, 40), abilities: ["マグマのよろい", "ハードロック", "いかりのつぼ"], total: 460, typeVerified: true },
   { no: 323, name: "メガバクーダ", types: ["ほのお", "じめん"], base: B(70, 120, 100, 145, 105, 20), abilities: ["ちからずく"], total: 560, typeVerified: true },
   { no: 324, name: "コータス", types: ["ほのお"], base: B(70, 85, 140, 85, 70, 20), abilities: ["しろいけむり", "ひでり", "シェルアーマー"], total: 470, typeVerified: true },
+  { no: 326, name: "ブーピッグ", types: ["エスパー"], base: B(80, 45, 65, 90, 110, 80), abilities: ["あついしぼう", "マイペース", "くいしんぼう"], total: 470, typeVerified: true },
+  { no: 330, name: "フライゴン", types: ["じめん", "ドラゴン"], base: B(80, 100, 80, 80, 80, 100), abilities: ["ふゆう"], total: 520, typeVerified: true },
   { no: 334, name: "チルタリス", types: ["ドラゴン", "ひこう"], base: B(75, 70, 90, 70, 105, 80), abilities: ["しぜんかいふく", "ノーてんき"], total: 490, typeVerified: true },
   { no: 334, name: "メガチルタリス", types: ["ドラゴン", "フェアリー"], base: B(75, 110, 110, 110, 105, 80), abilities: ["フェアリースキン"], total: 590, typeVerified: true },
+  { no: 335, name: "ザングース", types: ["ノーマル"], base: B(73, 115, 60, 60, 60, 90), abilities: ["めんえき", "どくぼうそう"], total: 458, typeVerified: true },
+  { no: 336, name: "ハブネーク", types: ["どく"], base: B(73, 100, 60, 100, 60, 65), abilities: ["だっぴ", "すりぬけ"], total: 458, typeVerified: true },
   { no: 350, name: "ミロカロス", types: ["みず"], base: B(95, 60, 79, 100, 125, 81), abilities: ["ふしぎなうろこ", "かちき", "メロメロボディ"], total: 540, typeVerified: true },
   { no: 351, name: "ポワルン", types: ["ノーマル"], base: B(70, 70, 70, 70, 70, 70), abilities: ["てんきや"], total: 420, typeVerified: true },
   { no: 351, name: "ポワルン(あまみずのすがた)", types: ["みず"], base: B(70, 70, 70, 70, 70, 70), abilities: ["てんきや"], total: 420, typeVerified: true },
   { no: 351, name: "ポワルン(たいようのすがた)", types: ["ほのお"], base: B(70, 70, 70, 70, 70, 70), abilities: ["てんきや"], total: 420, typeVerified: true },
   { no: 351, name: "ポワルン(ゆきぐものすがた)", types: ["こおり"], base: B(70, 70, 70, 70, 70, 70), abilities: ["てんきや"], total: 420, typeVerified: true },
+  { no: 352, name: "カクレオン", types: ["ノーマル"], base: B(60, 90, 70, 60, 120, 40), abilities: ["へんしょく", "へんげんじざい"], total: 440, typeVerified: true },
   { no: 354, name: "ジュペッタ", types: ["ゴースト"], base: B(64, 115, 65, 83, 63, 65), abilities: ["ふみん", "おみとおし", "のろわれボディ"], total: 455, typeVerified: true },
   { no: 354, name: "メガジュペッタ", types: ["ゴースト"], base: B(64, 165, 75, 93, 83, 75), abilities: ["いたずらごころ"], total: 555, typeVerified: true },
   { no: 358, name: "チリーン", types: ["エスパー"], base: B(75, 50, 80, 95, 90, 65), abilities: ["ふゆう"], total: 455, typeVerified: true },
@@ -158,6 +167,13 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 373, name: "メガボーマンダ", types: ["ドラゴン", "ひこう"], base: B(95, 145, 130, 120, 90, 120), abilities: ["スカイスキン"], total: 700, typeVerified: true },
   { no: 376, name: "メガメタグロス", types: ["はがね", "エスパー"], base: B(80, 145, 150, 105, 110, 110), abilities: ["かたいツメ"], total: 700, typeVerified: true },
   { no: 376, name: "メタグロス", types: ["はがね", "エスパー"], base: B(80, 135, 130, 95, 90, 70), abilities: ["クリアボディ", "ライトメタル"], total: 600, typeVerified: true },
+  { no: 377, name: "レジロック", types: ["いわ"], base: B(80, 100, 200, 50, 100, 50), abilities: ["クリアボディ", "がんじょう"], total: 580, typeVerified: true },
+  { no: 378, name: "レジアイス", types: ["こおり"], base: B(80, 50, 100, 100, 200, 50), abilities: ["クリアボディ", "アイスボディ"], total: 580, typeVerified: true },
+  { no: 379, name: "レジスチル", types: ["はがね"], base: B(80, 75, 150, 75, 150, 50), abilities: ["クリアボディ", "ライトメタル"], total: 580, typeVerified: true },
+  { no: 380, name: "ラティアス", types: ["ドラゴン", "エスパー"], base: B(80, 80, 90, 110, 130, 110), abilities: ["ふゆう"], total: 600, typeVerified: true },
+  { no: 380, name: "メガラティアス", types: ["ドラゴン", "エスパー"], base: B(80, 100, 120, 140, 150, 110), abilities: ["ふゆう"], total: 700, typeVerified: true },
+  { no: 381, name: "ラティオス", types: ["ドラゴン", "エスパー"], base: B(80, 90, 80, 130, 110, 110), abilities: ["ふゆう"], total: 600, typeVerified: true },
+  { no: 381, name: "メガラティオス", types: ["ドラゴン", "エスパー"], base: B(80, 130, 100, 160, 120, 110), abilities: ["ふゆう"], total: 700, typeVerified: true },
   { no: 389, name: "ドダイトス", types: ["くさ", "じめん"], base: B(95, 109, 105, 75, 85, 56), abilities: ["しんりょく", "シェルアーマー"], total: 525, typeVerified: true },
   { no: 392, name: "ゴウカザル", types: ["ほのお", "かくとう"], base: B(76, 104, 71, 104, 71, 108), abilities: ["もうか", "てつのこぶし"], total: 534, typeVerified: true },
   { no: 395, name: "エンペルト", types: ["みず", "はがね"], base: B(84, 86, 88, 111, 101, 60), abilities: ["げきりゅう", "かちき"], total: 530, typeVerified: true },
@@ -186,6 +202,7 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 471, name: "グレイシア", types: ["こおり"], base: B(65, 60, 110, 130, 95, 65), abilities: ["ゆきがくれ", "アイスボディ"], total: 525, typeVerified: true },
   { no: 472, name: "グライオン", types: ["じめん", "ひこう"], base: B(75, 95, 125, 45, 75, 95), abilities: ["かいりきバサミ", "すながくれ", "ポイズンヒール"], total: 510, typeVerified: true },
   { no: 473, name: "マンムー", types: ["こおり", "じめん"], base: B(110, 130, 80, 70, 60, 80), abilities: ["どんかん", "ゆきがくれ", "あついしぼう"], total: 530, typeVerified: true },
+  { no: 474, name: "ポリゴンZ", types: ["ノーマル"], base: B(85, 80, 70, 135, 75, 90), abilities: ["てきおうりょく", "ダウンロード", "アナライズ"], total: 535, typeVerified: true },
   { no: 475, name: "エルレイド", types: ["エスパー", "かくとう"], base: B(68, 125, 65, 65, 115, 80), abilities: ["ふくつのこころ", "きれあじ", "せいぎのこころ"], total: 518, typeVerified: true },
   { no: 475, name: "メガエルレイド", types: ["エスパー", "かくとう"], base: B(68, 165, 95, 65, 115, 110), abilities: ["せいしんりょく"], total: 618, typeVerified: true },
   { no: 478, name: "メガユキメノコ", types: ["こおり", "ゴースト"], base: B(70, 80, 70, 140, 100, 120), abilities: ["ゆきふらし"], total: 580, typeVerified: true },
@@ -196,6 +213,9 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 479, name: "ヒートロトム", types: ["でんき", "ほのお"], base: B(50, 65, 107, 105, 107, 86), abilities: ["ふゆう"], total: 520, typeVerified: true },
   { no: 479, name: "フロストロトム", types: ["でんき", "こおり"], base: B(50, 65, 107, 105, 107, 86), abilities: ["ふゆう"], total: 520, typeVerified: true },
   { no: 479, name: "ロトム", types: ["でんき", "ゴースト"], base: B(50, 50, 77, 95, 77, 91), abilities: ["ふゆう"], total: 440, typeVerified: true },
+  { no: 485, name: "ヒードラン", types: ["ほのお", "はがね"], base: B(91, 90, 106, 130, 106, 77), abilities: ["もらいび", "ほのおのからだ"], total: 600, typeVerified: true },
+  { no: 485, name: "メガヒードラン", types: ["ほのお", "はがね"], base: B(91, 120, 106, 175, 141, 67), abilities: ["みずがため"], total: 700, typeVerified: true },
+  { no: 486, name: "レジギガス", types: ["ノーマル"], base: B(110, 160, 110, 80, 110, 100), abilities: ["スロースタート"], total: 670, typeVerified: true },
   { no: 497, name: "ジャローダ", types: ["くさ"], base: B(75, 75, 95, 75, 95, 113), abilities: ["しんりょく", "あまのじゃく"], total: 528, typeVerified: true },
   { no: 500, name: "エンブオー", types: ["ほのお", "かくとう"], base: B(110, 123, 65, 100, 65, 65), abilities: ["もうか", "すてみ"], total: 528, typeVerified: true },
   { no: 500, name: "メガエンブオー", types: ["ほのお", "かくとう"], base: B(110, 148, 75, 110, 110, 75), abilities: ["かたやぶり"], total: 628, typeVerified: true },
@@ -230,18 +250,23 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 609, name: "シャンデラ", types: ["ゴースト", "ほのお"], base: B(60, 55, 90, 145, 90, 80), abilities: ["もらいび", "ほのおのからだ", "すりぬけ"], total: 520, typeVerified: true },
   { no: 609, name: "メガシャンデラ", types: ["ゴースト", "ほのお"], base: B(60, 75, 110, 175, 110, 90), abilities: ["すりぬけ"], total: 620, typeVerified: true },
   { no: 614, name: "ツンベアー", types: ["こおり"], base: B(95, 130, 80, 70, 80, 50), abilities: ["ゆきがくれ", "ゆきかき", "すいすい"], total: 505, typeVerified: true },
+  { no: 615, name: "フリージオ", types: ["こおり"], base: B(80, 50, 50, 95, 135, 105), abilities: ["ふゆう"], total: 515, typeVerified: true },
   { no: 618, name: "ガラルマッギョ", types: ["じめん", "はがね"], base: B(109, 81, 99, 66, 84, 32), abilities: ["ぎたい"], total: 471, typeVerified: true },
   { no: 618, name: "マッギョ", types: ["じめん", "でんき"], base: B(109, 66, 84, 81, 99, 32), abilities: ["せいでんき", "じゅうなん", "すながくれ"], total: 471, typeVerified: true },
   { no: 623, name: "ゴルーグ", types: ["じめん", "ゴースト"], base: B(89, 124, 80, 55, 80, 55), abilities: ["てつのこぶし", "ぶきよう", "ノーガード"], total: 483, typeVerified: true },
   { no: 623, name: "メガゴルーグ", types: ["じめん", "ゴースト"], base: B(89, 159, 105, 70, 105, 55), abilities: ["ふかしのこぶし"], total: 583, typeVerified: true },
   { no: 635, name: "サザンドラ", types: ["あく", "ドラゴン"], base: B(92, 105, 90, 125, 90, 98), abilities: ["ふゆう"], total: 600, typeVerified: true },
   { no: 637, name: "ウルガモス", types: ["むし", "ほのお"], base: B(85, 60, 65, 135, 105, 100), abilities: ["ほのおのからだ", "むしのしらせ"], total: 550, typeVerified: true },
+  { no: 638, name: "コバルオン", types: ["はがね", "かくとう"], base: B(91, 90, 129, 90, 72, 108), abilities: ["せいぎのこころ"], total: 580, typeVerified: true },
+  { no: 639, name: "テラキオン", types: ["いわ", "かくとう"], base: B(91, 129, 90, 72, 90, 108), abilities: ["せいぎのこころ"], total: 580, typeVerified: true },
+  { no: 640, name: "ビリジオン", types: ["くさ", "かくとう"], base: B(91, 90, 72, 90, 129, 108), abilities: ["せいぎのこころ"], total: 580, typeVerified: true },
   { no: 652, name: "ブリガロン", types: ["くさ", "かくとう"], base: B(88, 107, 122, 74, 75, 64), abilities: ["しんりょく", "ぼうだん"], total: 530, typeVerified: true },
   { no: 652, name: "メガブリガロン", types: ["くさ", "かくとう"], base: B(88, 137, 172, 74, 115, 44), abilities: ["ぼうだん"], total: 630, typeVerified: true },
   { no: 655, name: "マフォクシー", types: ["ほのお", "エスパー"], base: B(75, 69, 72, 114, 100, 104), abilities: ["もうか", "マジシャン"], total: 534, typeVerified: true },
   { no: 655, name: "メガマフォクシー", types: ["ほのお", "エスパー"], base: B(75, 69, 72, 159, 125, 134), abilities: ["ふゆう"], total: 634, typeVerified: true },
   { no: 658, name: "ゲッコウガ", types: ["みず", "あく"], base: B(72, 95, 67, 103, 71, 122), abilities: ["げきりゅう", "へんげんじざい"], total: 530, typeVerified: true },
   { no: 658, name: "メガゲッコウガ", types: ["みず", "あく"], base: B(72, 125, 77, 133, 81, 142), abilities: ["へんげんじざい"], total: 630, typeVerified: true },
+  { no: 658, name: "ゲッコウガ(きずなへんげ)", types: ["みず", "あく"], base: B(72, 95, 67, 103, 71, 122), abilities: ["きずなへんげ"], total: 530, typeVerified: true },
   { no: 660, name: "ホルード", types: ["ノーマル", "じめん"], base: B(85, 56, 77, 50, 77, 78), abilities: ["ものひろい", "ほおぶくろ", "ちからもち"], total: 423, typeVerified: true },
   { no: 663, name: "ファイアロー", types: ["ほのお", "ひこう"], base: B(78, 81, 71, 74, 69, 126), abilities: ["ほのおのからだ", "はやてのつばさ"], total: 499, typeVerified: true },
   { no: 666, name: "ビビヨン", types: ["むし", "ひこう"], base: B(80, 52, 50, 90, 50, 89), abilities: ["りんぷん", "ふくがん", "フレンドガード"], total: 411, typeVerified: true },
@@ -335,6 +360,8 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 876, name: "イエッサン(メス)", types: ["エスパー", "ノーマル"], base: B(70, 55, 65, 95, 105, 85), abilities: ["マイペース", "シンクロ", "サイコメイカー"], total: 475, typeVerified: true },
   { no: 877, name: "モルペコ", types: ["でんき", "あく"], base: B(58, 95, 58, 70, 58, 97), abilities: ["はらぺこスイッチ"], total: 436, typeVerified: true },
   { no: 887, name: "ドラパルト", types: ["ドラゴン", "ゴースト"], base: B(88, 120, 75, 100, 75, 142), abilities: ["クリアボディ", "すりぬけ", "のろわれボディ"], total: 600, typeVerified: true },
+  { no: 894, name: "レジエレキ", types: ["でんき"], base: B(80, 100, 50, 100, 50, 200), abilities: ["トランジスタ"], total: 580, typeVerified: true },
+  { no: 895, name: "レジドラゴ", types: ["ドラゴン"], base: B(200, 100, 50, 100, 50, 80), abilities: ["りゅうのあぎと"], total: 580, typeVerified: true },
   { no: 899, name: "アヤシシ", types: ["ノーマル", "エスパー"], base: B(103, 105, 72, 105, 75, 65), abilities: ["いかく", "おみとおし", "そうしょく"], total: 525, typeVerified: true },
   { no: 900, name: "バサギリ", types: ["むし", "いわ"], base: B(70, 135, 95, 45, 70, 85), abilities: ["むしのしらせ", "ちからずく", "きれあじ"], total: 500, typeVerified: true },
   { no: 902, name: "イダイトウ(オス)", types: ["みず", "ゴースト"], base: B(120, 112, 65, 80, 75, 78), abilities: ["すいすい", "てきおうりょく", "かたやぶり"], total: 530, typeVerified: true },
@@ -357,6 +384,7 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 937, name: "ソウブレイズ", types: ["ほのお", "ゴースト"], base: B(75, 125, 80, 60, 100, 85), abilities: ["もらいび", "くだけるよろい"], total: 525, typeVerified: true },
   { no: 939, name: "ハラバリー", types: ["でんき"], base: B(109, 64, 91, 103, 83, 45), abilities: ["でんきにかえる", "せいでんき", "しめりけ"], total: 495, typeVerified: true },
   { no: 943, name: "マフィティフ", types: ["あく"], base: B(80, 120, 90, 60, 70, 85), abilities: ["いかく", "ばんけん", "はりこみ"], total: 505, typeVerified: true },
+  { no: 945, name: "タギングル", types: ["どく", "ノーマル"], base: B(63, 95, 65, 80, 72, 110), abilities: ["かるわざ", "どくしゅ", "いたずらごころ"], total: 485, typeVerified: true },
   { no: 952, name: "スコヴィラン", types: ["くさ", "ほのお"], base: B(65, 108, 65, 108, 65, 75), abilities: ["ようりょくそ", "ふみん", "ムラっけ"], total: 486, typeVerified: true },
   { no: 952, name: "メガスコヴィラン", types: ["くさ", "ほのお"], base: B(65, 138, 85, 138, 85, 75), abilities: ["とびだすハバネロ"], total: 586, typeVerified: true },
   { no: 956, name: "クエスパトラ", types: ["エスパー"], base: B(95, 60, 60, 101, 60, 105), abilities: ["びんじょう", "おみとおし", "かそく"], total: 481, typeVerified: true },
@@ -367,6 +395,14 @@ export const CONFIRMED: ConfirmedMon[] = [
   { no: 970, name: "キラフロル", types: ["いわ", "どく"], base: B(83, 55, 90, 130, 81, 86), abilities: ["どくげしょう", "ふしょく"], total: 525, typeVerified: true },
   { no: 970, name: "メガキラフロル", types: ["いわ", "どく"], base: B(83, 90, 105, 150, 96, 101), abilities: ["てきおうりょく"], total: 625, typeVerified: true },
   { no: 972, name: "ハカドッグ", types: ["ゴースト"], base: B(72, 101, 100, 50, 97, 68), abilities: ["すなかき", "もふもふ"], total: 488, typeVerified: true },
+  { no: 973, name: "カラミンゴ", types: ["ひこう", "かくとう"], base: B(82, 115, 74, 75, 64, 90), abilities: ["きもったま", "ちどりあし", "きょうえん"], total: 500, typeVerified: true },
+  { no: 977, name: "ヘイラッシャ", types: ["みず"], base: B(150, 100, 115, 65, 65, 35), abilities: ["てんねん", "どんかん", "みずのベール"], total: 530, typeVerified: true },
+  { no: 978, name: "シャリタツ(そったすがた)", types: ["ドラゴン", "みず"], base: B(68, 50, 60, 120, 95, 82), abilities: ["しれいとう", "よびみず"], total: 475, typeVerified: true },
+  { no: 978, name: "シャリタツ(たれたすがた)", types: ["ドラゴン", "みず"], base: B(68, 50, 60, 120, 95, 82), abilities: ["しれいとう", "よびみず"], total: 475, typeVerified: true },
+  { no: 978, name: "シャリタツ(のびたすがた)", types: ["ドラゴン", "みず"], base: B(68, 50, 60, 120, 95, 82), abilities: ["しれいとう", "よびみず"], total: 475, typeVerified: true },
+  { no: 978, name: "メガシャリタツ(そったすがた)", types: ["ドラゴン", "みず"], base: B(68, 65, 90, 135, 125, 92), abilities: ["とくじょう"], total: 575, typeVerified: true },
+  { no: 978, name: "メガシャリタツ(たれたすがた)", types: ["ドラゴン", "みず"], base: B(68, 65, 90, 135, 125, 92), abilities: ["とくじょう"], total: 575, typeVerified: true },
+  { no: 978, name: "メガシャリタツ(のびたすがた)", types: ["ドラゴン", "みず"], base: B(68, 65, 90, 135, 125, 92), abilities: ["とくじょう"], total: 575, typeVerified: true },
   { no: 979, name: "コノヨザル", types: ["かくとう", "ゴースト"], base: B(110, 115, 80, 50, 90, 90), abilities: ["やるき", "せいしんりょく", "まけんき"], total: 535, typeVerified: true },
   { no: 981, name: "リキキリン", types: ["ノーマル", "エスパー"], base: B(120, 90, 70, 110, 70, 60), abilities: ["はんすう", "テイルアーマー", "そうしょく"], total: 520, typeVerified: true },
   { no: 983, name: "ドドゲザン", types: ["あく", "はがね"], base: B(100, 135, 120, 60, 85, 50), abilities: ["まけんき", "そうだいしょう", "プレッシャー"], total: 550, typeVerified: true },

@@ -41,10 +41,11 @@ function run(name, sc) {
   const defStat = physical ? defender.rawStats.def : defender.rawStats.spd;
 
   const got = computeDamage({
-    power: move.bp,
+    // jpPower / jpAtkRank: 本家に無い・値が違う特性を「同じ結果になる本家の条件」と比べるときに使う
+    power: sc.jpPower ?? move.bp,
     moveName: sc.jpMove ?? "＿",
     atkStat, defStat,
-    atkRank: sc.atkOpts?.boosts?.[physical ? "atk" : "spa"] ?? 0,
+    atkRank: sc.jpAtkRank ?? sc.atkOpts?.boosts?.[physical ? "atk" : "spa"] ?? 0,
     defRank: sc.defOpts?.boosts?.[physical ? "def" : "spd"] ?? 0,
     moveType: JP_TYPE[move.type],
     atkTypes: attacker.types.map((t) => JP_TYPE[t]),
@@ -153,6 +154,21 @@ run("フェアリースキン", { atk: "Sylveon", atkOpts: { level: 50, nature: 
 run("フリーズスキン", { atk: "Amaura", atkOpts: { level: 50, nature: "Modest", evs: { spa: 252 }, ability: "Refrigerate" }, def: "Chandelure", defOpts: D, move: "Hyper Voice", jpMove: "ハイパーボイス", jpAtkAbility: "フリーズスキン" });
 run("スカイスキン（ゴーストに当たる）", { atk: "Salamence", atkOpts: { ...S, ability: "Aerilate" }, def: "Chandelure", defOpts: D, move: "Double-Edge", jpMove: "すてみタックル", jpAtkAbility: "スカイスキン" });
 run("うるおいボイス（音技がみず）", { atk: "Primarina", atkOpts: { level: 50, nature: "Modest", evs: { spa: 252 }, ability: "Liquid Voice" }, def: "Chandelure", defOpts: D, move: "Hyper Voice", jpMove: "ハイパーボイス", jpAtkAbility: "うるおいボイス" });
+
+/* レギュM-Dの追加ポケモンが持つ特性 */
+const SP = { level: 50, nature: "Modest", evs: { spa: 252 } };
+run("トランジスタ（でんき ×1.3）", { atk: "Regieleki", atkOpts: { ...SP, ability: "Transistor" }, def: "Chandelure", defOpts: D, move: "Thunderbolt", jpMove: "10まんボルト", jpAtkAbility: "トランジスタ" });
+run("りゅうのあぎと（ドラゴン ×1.5）", { atk: "Regidrago", atkOpts: { ...SP, ability: "Dragon's Maw" }, def: "Chandelure", defOpts: D, move: "Draco Meteor", jpMove: "りゅうせいぐん", jpAtkAbility: "りゅうのあぎと" });
+run("スロースタート（攻撃 ×0.5）", { atk: "Regigigas", atkOpts: { ...S, ability: "Slow Start", abilityOn: true }, def: "Klefki", defOpts: D, move: "Body Slam", jpMove: "のしかかり", jpAtkAbility: "スロースタート" });
+run("もらいび（発動後・ほのお ×1.5）", { atk: "Heatran", atkOpts: { ...SP, ability: "Flash Fire", abilityOn: true }, def: "Klefki", defOpts: D, move: "Flamethrower", jpMove: "かえんほうしゃ", jpAtkAbility: "もらいび（発動後）" });
+run("てんねん（攻撃側・防御+2を無視）", { atk: "Dondozo", atkOpts: { ...S, ability: "Unaware" }, def: "Klefki", defOpts: { ...D, boosts: { def: 2 } }, move: "Waterfall", jpMove: "たきのぼり", jpAtkAbility: "てんねん" });
+run("てんねん（防御側・攻撃+2を無視）", { atk: "Excadrill", atkOpts: { ...S, boosts: { atk: 2 } }, def: "Dondozo", defOpts: { ...D, ability: "Unaware" }, move: "Iron Head", jpMove: "アイアンヘッド", jpDefAbility: "てんねん" });
+run("きもったま（かくとう技がゴーストに当たる）", { atk: "Flamigo", atkOpts: { ...S, ability: "Scrappy" }, def: "Chandelure", defOpts: D, move: "Close Combat", jpMove: "インファイト", jpAtkAbility: "きもったま" });
+run("すりぬけ（リフレクターを無視）", { atk: "Seviper", atkOpts: { ...S, ability: "Infiltrator" }, def: "Dondozo", defOpts: D, move: "Poison Jab", jpMove: "どくづき", jpAtkAbility: "すりぬけ", field: { defenderSide: { isReflect: true } } });
+// とくじょうは本家に無い。「登場時に特攻+1」なので、本家の 特攻+1 と同じになればよい
+run("とくじょう（＝特攻+1）", { atk: "Tatsugiri", atkOpts: { ...SP, boosts: { spa: 1 } }, def: "Chandelure", defOpts: D, move: "Draco Meteor", jpMove: "りゅうせいぐん", jpAtkAbility: "とくじょう", jpAtkRank: 0 });
+// どくぼうそうはチャンピオンズで ×2（本家は ×1.5）。威力を倍にした本家と同じになればよい
+run("どくぼうそう（M-D調整後 ×2）", { atk: "Zangoose", atkOpts: { ...S, status: "psn" }, def: "Klefki", defOpts: D, move: "Body Slam", moveOpts: { overrides: { basePower: 170 } }, jpPower: 85, jpMove: "のしかかり", jpAtkAbility: "どくぼうそう" });
 
 console.log(`一致 ${pass} / 不一致 ${fail}`);
 for (const f of failures) console.log("  NG " + f);
