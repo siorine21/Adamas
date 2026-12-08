@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "./store";
 import { usePersistedState } from "./uiState";
 import { TeamTab } from "./components/TeamTab";
@@ -38,6 +38,26 @@ export default function App() {
     "tab", "team",
     (v) => typeof v === "string" && TABS.some((t) => t.id === v),
   );
+  /* タブごとのスクロール位置。タブは表示を切り替えているだけでページ（window）の
+     スクロールを共有しているので、覚えておかないと、ダメージ計算の下のほうにいたまま
+     素早さ比較や図鑑を開くと、その高さから始まってしまう。
+     初めて開くタブは一番上から。開いているタブをもう一度押すと一番上へ戻る。 */
+  const scrollPos = useRef<Partial<Record<Tab, number>>>({});
+  const firstTab = useRef(true);
+  const switchTab = (id: Tab) => {
+    if (id === tab) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    scrollPos.current[tab] = window.scrollY;
+    setTab(id);
+  };
+  // 描画のあと・画面に出る前に戻す（いったん前のタブの高さで見えてしまうのを防ぐ）
+  useLayoutEffect(() => {
+    // 起動直後はブラウザの復元（リロード前の位置）に任せる
+    if (firstTab.current) { firstTab.current = false; return; }
+    window.scrollTo(0, scrollPos.current[tab] ?? 0);
+  }, [tab]);
   // 貼り付くヘッダーの高さを CSS 変数に入れる。表の見出し行をその下に貼り付けるため
   const headerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -62,7 +82,8 @@ export default function App() {
             <button
               key={t.id}
               className={tab === t.id ? "active" : ""}
-              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => switchTab(t.id)}
             >
               {t.label}
             </button>

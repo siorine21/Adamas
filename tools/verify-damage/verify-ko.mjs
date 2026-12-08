@@ -14,8 +14,13 @@ const rollsOf = (base) => Array.from({ length: 16 }, (_, i) => Math.floor(base *
 /** 1本ずつたどる。schedule[n] は n 回目の行動の「回数ごとの候補」 */
 function brute(hp, schedule, o) {
   const cum = [];
-  // 状態: { rem, p, disguise, first }
-  let states = [{ rem: Math.max(0, hp - (o.preDamage ?? 0)), p: 1, disguise: !!o.disguise, first: true }];
+  const pinch = o.pinchHeal ?? 0;
+  /** オボンのみ: 倒れておらず半分以下なら1回だけ回復 */
+  const eat = (q) => (q.rem > 0 && q.berry && q.rem * 2 <= hp
+    ? { ...q, rem: Math.min(hp, q.rem + pinch), berry: false } : q);
+  // 状態: { rem, p, disguise, first, berry }
+  let states = [eat({ rem: Math.max(0, hp - (o.preDamage ?? 0)), p: 1, disguise: !!o.disguise, first: true, berry: pinch > 0 })];
+  if (states[0].rem <= 0) return schedule.map(() => 1);
   let ko = 0;
   for (const action of schedule) {
     const nextStates = [];
@@ -28,21 +33,23 @@ function brute(hp, schedule, o) {
           for (const q of paths) {
             if (q.rem <= 0) { np.push(q); continue; } // もう倒れている
             if (q.first && q.disguise) {
-              np.push({ ...q, rem: q.rem - Math.floor(hp / 8), disguise: false, first: false });
+              np.push(eat({ ...q, rem: q.rem - Math.floor(hp / 8), disguise: false, first: false }));
               continue;
             }
-            const rs = q.rem === hp && q.first && o.fullHpFirst ? o.fullHpFirst : hits[i];
+            const rs = q.rem === hp && q.first && o.fullHpFirst ? o.fullHpFirst
+              : q.first && o.firstRolls ? o.firstRolls : hits[i];
             for (const d of rs) {
               let nr = q.rem - d;
               if (o.sturdy && q.rem === hp && nr <= 0) nr = 1;
-              np.push({ ...q, rem: nr, p: q.p / rs.length, first: false });
+              np.push(eat({ ...q, rem: nr, p: q.p / rs.length, first: false }));
             }
           }
           paths = np;
         }
         for (const q of paths) {
           if (q.rem <= 0) ko += q.p;
-          else nextStates.push({ ...q, first: false, disguise: false });
+          // たべのこし: 倒れずにターンを終えたら回復
+          else nextStates.push({ ...q, rem: Math.min(hp, q.rem + (o.endHeal ?? 0)), first: false, disguise: false });
         }
       }
     }
@@ -98,6 +105,21 @@ const half = r100.map((d) => Math.floor(d / 2));
 check("マルチスケイル（2発目は半減しない）", 160, r100, { fullHpFirst: half }, 2);
 check("マルチスケイル＋ステロ（満タンでないので半減しない）", 160, r100, { fullHpFirst: half, preDamage: 20 }, 2);
 check("マルチスケイル＋連続技", 160, r40, { fullHpFirst: r40.map((d) => Math.floor(d / 2)), actions: [{ weight: 1, hits: [r40, r40] }] }, 2);
+
+// --- 1発目だけ乱数が変わる（半減きのみ・はたきおとす） ---
+const r100half = r100.map((d) => Math.floor(d / 2));
+check("半減きのみ（1発目だけ半減）", 200, r100, { firstRolls: r100half }, 3);
+check("半減きのみ＋ステロ（満タンでなくても半減）", 200, r100, { firstRolls: r100half, preDamage: 25 }, 3);
+check("半減きのみ＋連続技（最初の1発だけ）", 150, r40, { firstRolls: r40.map((d) => Math.floor(d / 2)), actions: [{ weight: 1, hits: [r40, r40] }] }, 2);
+check("はたきおとす型（1発目だけ1.5倍）", 160, r60, { firstRolls: rollsOf(90) }, 3);
+
+// --- 回復（オボンのみ・たべのこし） ---
+check("オボンのみ（半分以下で1/4回復）", 160, r60, { pinchHeal: 40 }, 4);
+check("オボンのみ＋連続技（発の合間に食べる）", 160, r40, { pinchHeal: 40, actions: [{ weight: 1, hits: [r40, r40] }] }, 2);
+check("オボンのみ＋ステロで出てすぐ半分以下", 100, r40, { pinchHeal: 25, preDamage: 55 }, 3);
+check("たべのこし（毎ターン1/16）", 150, r60, { endHeal: 9 }, 4);
+check("たべのこし＋がんじょう（満タンに戻ればまた耐える）", 40, rollsOf(45), { endHeal: 2, sturdy: true }, 3);
+check("オボンのみ＋マルチスケイル", 200, r100, { pinchHeal: 50, fullHpFirst: r100half }, 4);
 
 /* 2〜5回ランダムを複数行動ぶん。総当たりは 16^(最大15) で数え切れないので、
    乱数を振って数える（20万回。誤差はおおむね±0.3%に収まる） */

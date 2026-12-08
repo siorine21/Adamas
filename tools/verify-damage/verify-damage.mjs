@@ -170,5 +170,19 @@ run("とくじょう（＝特攻+1）", { atk: "Tatsugiri", atkOpts: { ...SP, bo
 // どくぼうそうはチャンピオンズで ×2（本家は ×1.5）。威力を倍にした本家と同じになればよい
 run("どくぼうそう（M-D調整後 ×2）", { atk: "Zangoose", atkOpts: { ...S, status: "psn" }, def: "Klefki", defOpts: D, move: "Body Slam", moveOpts: { overrides: { basePower: 170 } }, jpPower: 85, jpMove: "のしかかり", jpAtkAbility: "どくぼうそう" });
 
+/* 持ち物を実際の名前で渡す（チーム管理で持たせた持ち物がそのまま計算に入るようになったため） */
+run("メタルコート（はがね技）", { atk: "Scizor", atkOpts: { ...S, item: "Metal Coat" }, def: "Klefki", defOpts: D, move: "Iron Head", jpMove: "アイアンヘッド", jpItem: "メタルコート" });
+run("メタルコート（はがね以外は効かない）", { atk: "Scizor", atkOpts: { ...S, item: "Metal Coat" }, def: "Chandelure", defOpts: D, move: "X-Scissor", jpMove: "シザークロス", jpItem: "メタルコート" });
+run("もくたん（ほのお技）", { atk: "Charizard", atkOpts: { ...SP, item: "Charcoal" }, def: "Klefki", defOpts: D, move: "Flamethrower", jpMove: "かえんほうしゃ", jpItem: "もくたん" });
+run("ようせいのハネ＋フェアリースキン", { atk: "Sylveon", atkOpts: { ...SP, ability: "Pixilate", item: "Fairy Feather" }, def: "Chandelure", defOpts: D, move: "Hyper Voice", jpMove: "ハイパーボイス", jpAtkAbility: "フェアリースキン", jpItem: "ようせいのハネ" });
+run("ちからのハチマキ（物理）", { atk: "Golisopod", atkOpts: { ...S, item: "Muscle Band" }, def: "Chandelure", defOpts: D, move: "Liquidation", jpMove: "アクアブレイク", jpItem: "ちからのハチマキ" });
+run("ものしりメガネ（特殊）", { atk: "Charizard", atkOpts: { ...SP, item: "Wise Glasses" }, def: "Klefki", defOpts: D, move: "Flamethrower", jpMove: "かえんほうしゃ", jpItem: "ものしりメガネ" });
+run("オッカのみ（効果バツグンのほのお技を半減）", { atk: "Charizard", atkOpts: SP, def: "Klefki", defOpts: { ...D, item: "Occa Berry" }, move: "Flamethrower", jpMove: "かえんほうしゃ", jpDefItem: "オッカのみ" });
+run("オッカのみ（等倍なら食べない）", { atk: "Charizard", atkOpts: SP, def: "Snorlax", defOpts: { ...D, item: "Occa Berry" }, move: "Flamethrower", jpMove: "かえんほうしゃ", jpDefItem: "オッカのみ" });
+run("ホズのみ（ノーマル技は等倍でも半減）", { atk: "Golisopod", atkOpts: S, def: "Klefki", defOpts: { ...D, item: "Chilan Berry" }, move: "Double-Edge", jpMove: "すてみタックル", jpDefItem: "ホズのみ" });
+run("リリバのみ＋いのちのたま（最終補正の順）", { atk: "Scizor", atkOpts: { ...S, item: "Life Orb" }, def: "Sylveon", defOpts: { ...D, item: "Babiri Berry" }, move: "Iron Head", jpMove: "アイアンヘッド", jpItem: "いのちのたま", jpDefItem: "リリバのみ" });
+run("はたきおとす（メガストーンは落とせない）", { atk: "Scizor", atkOpts: S, def: "Metagross-Mega", defOpts: { ...D, item: "Metagrossite" }, move: "Knock Off", jpMove: "はたきおとす", jpDefItem: "メタグロスナイト" });
+run("ハードロック（個別の名前でも効く）", { atk: "Scizor", atkOpts: S, def: "Aggron", defOpts: { ...D, ability: "Solid Rock" }, move: "Close Combat", jpMove: "インファイト", jpDefAbility: "ハードロック" });
+
 console.log(`一致 ${pass} / 不一致 ${fail}`);
 for (const f of failures) console.log("  NG " + f);

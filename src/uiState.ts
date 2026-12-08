@@ -5,6 +5,11 @@ import { useEffect, useState } from "react";
    保存できない環境（プライベートモード等）でも動作は変えず、既定値で動く。 */
 const PREFIX = "adamas-koubou/ui/";
 
+/** 保存値を1回だけ読む（別の名前の保存値から引き継ぐときなど） */
+export function loadPersisted<T>(key: string, fallback: T, isValid?: (v: unknown) => boolean): T {
+  return load(key, fallback, isValid);
+}
+
 function load<T>(key: string, fallback: T, isValid?: (v: unknown) => boolean): T {
   try {
     const raw = localStorage.getItem(PREFIX + key);
@@ -14,6 +19,15 @@ function load<T>(key: string, fallback: T, isValid?: (v: unknown) => boolean): T
     return parsed as T;
   } catch {
     return fallback;
+  }
+}
+
+/** 使わなくなった保存値を消す（形を変えて別の名前で持つようにしたときなど） */
+export function dropPersisted(keys: string[]): void {
+  try {
+    for (const k of keys) localStorage.removeItem(PREFIX + k);
+  } catch {
+    /* 消せなくても動作には影響しない */
   }
 }
 

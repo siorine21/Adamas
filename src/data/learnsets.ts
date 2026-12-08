@@ -12,7 +12,9 @@ import { MEGA_BASE, THREAT_LEARNSETS } from "./threatLearnsets";
      3. それ以外の内定ポケモンは THREAT_LEARNSETS（GameWith から全種族を取得）
    ============================================================ */
 
-const GW_SOURCE = "GameWith個別ページ（チャンピオンズで覚える技）2026/9";
+/* threatLearnsets.ts の取得元（内定ポケモン一覧に埋め込まれた図鑑データ）。
+   LEARNSETS 側の source と同じ書き方にそろえる */
+const GW_SOURCE = "GameWith図鑑データ（レギュM-D・2026-12-07）";
 const cache = new Map<string, Learnset | null>();
 
 /** 系統名（図鑑・内定表・ロスターのどの名前でもよい）の習得表。無ければ undefined */
