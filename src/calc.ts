@@ -1,6 +1,7 @@
 import { CHART, pokeRound, rankMul } from "./data/game";
 import { MOVE_FLAGS } from "./data/moveFlags";
 import { RECOIL_MOVES, SLICING_MOVES } from "./data/moves";
+import { MEGA_STONE_NAMES, RESIST_BERRY, TYPE_BOOST_ITEM, hasItem } from "./data/items";
 
 export type Weather = "なし" | "にほんばれ" | "あまごい" | "すなあらし" | "ゆき";
 export type Field = "なし" | "エレキフィールド" | "グラスフィールド" | "サイコフィールド" | "ミストフィールド";
@@ -40,6 +41,8 @@ export interface DamageParams {
   spread: boolean;
   /** 攻撃側が状態異常（こんじょう・ふしぎなうろこの条件） */
   atkStatused: boolean;
+  /** 攻撃側が どく・もうどく（どくぼうそうの条件）。省略時は atkStatused と同じに扱う */
+  atkPoisoned?: boolean;
   /** 防御側が状態異常（ふしぎなうろこの条件） */
   defStatused: boolean;
   /** 攻撃側のHPが1/3以下（しんりょく・もうか・げきりゅう・むしのしらせの条件） */
@@ -62,7 +65,12 @@ export interface DamageResult {
   immune?: boolean;
   /** 無効になった理由（特性など）。表示に使う */
   immuneReason?: string;
+  /** 半減きのみが働いた（そのきのみの名前）。食べてなくなるので、2発目からは効かない */
+  berry?: string;
 }
+
+/** 効果バツグンを軽減する特性（チーム管理の特性はそれぞれの名前で来る） */
+const FILTER_LIKE = new Set(["フィルター", "ハードロック", "プリズムアーマー", "フィルター／ハードロック／プリズムアーマー"]);
 
 /** ノーマル技のタイプを変える特性（いわゆる「スキン」系）。
  *  タイプが変わったうえで威力も1.2倍になる。 */
@@ -157,7 +165,8 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   const bpMods: number[] = [];
   // 条件で威力が変わる技（補正として掛かるもの）
   if (moveName === "からげんき" && atkStatused) bpMods.push(M(2));
-  if (moveName === "はたきおとす" && defItem !== "（なし）" && defItem !== "") bpMods.push(M(1.5));
+  // はたきおとす: 落とせる持ち物を持っていれば1.5倍（メガストーンは落とせない）
+  if (moveName === "はたきおとす" && hasItem(defItem) && !MEGA_STONE_NAMES.has(defItem)) bpMods.push(M(1.5));
   // テクニシャンは「元の威力が60以下か」で判定する
   if (atkAbility === "テクニシャン" && basePower <= 60) bpMods.push(M(1.5));
   if (atkAbility === "メガランチャー" && flags.includes("pulse")) bpMods.push(M(1.5));
@@ -172,7 +181,7 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   if (atkAbility === "とうそうしん" && rivalry === "同性") bpMods.push(M(1.25));
   if (atkAbility === "とうそうしん" && rivalry === "異性") bpMods.push(M(0.75));
   // どくぼうそう: どく・もうどくのとき物理技。本編は ×1.5 だが、チャンピオンズはレギュM-Dで ×2 に調整
-  if (atkAbility === "どくぼうそう" && atkStatused && category === "物理") bpMods.push(M(2));
+  if (atkAbility === "どくぼうそう" && (p.atkPoisoned ?? atkStatused) && category === "物理") bpMods.push(M(2));
   // そうだいしょう: 倒れた味方1体につき10%。効果の文言は「攻撃・特攻が上がる」だが、
   // 計算上は威力の連鎖に入る（本家と同じ扱い）。5体で打ち止め。
   if (atkAbility === "そうだいしょう" && alliesFainted > 0) {
@@ -183,7 +192,11 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   if (atkAbility === "てつのこぶし" && flags.includes("punch")) bpMods.push(4915);
   if (dAbil === "たいねつ" && moveType === "ほのお") bpMods.push(M(0.5));
   if (helpingHand) bpMods.push(M(1.5));
-  if (item === "タイプ強化アイテム") bpMods.push(4915);
+  // タイプ強化アイテム（メタルコート等）は技のタイプが合うときだけ。
+  // 「タイプ強化アイテム」は以前の選択欄にあった総称（タイプが合う前提）
+  if (item === "タイプ強化アイテム" || TYPE_BOOST_ITEM[item] === moveType) bpMods.push(4915);
+  if (item === "ちからのハチマキ" && category === "物理") bpMods.push(4505);
+  if (item === "ものしりメガネ" && category === "特殊") bpMods.push(4505);
   if (item === "ノーマルジュエル" && moveType === "ノーマル") bpMods.push(5325);
   // フィールド（設置側・被弾側ともに地上にいる前提）
   if (field === "エレキフィールド" && moveType === "でんき") bpMods.push(5325);
@@ -254,7 +267,7 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   if (atkAbility === "スナイパー" && crit) finalMods.push(M(1.5));
   if (item === "いのちのたま") finalMods.push(5324);
   if (item === "たつじんのおび" && eff > 1) finalMods.push(4915);
-  if (dAbil === "フィルター／ハードロック／プリズムアーマー" && eff > 1) finalMods.push(3072);
+  if (FILTER_LIKE.has(dAbil) && eff > 1) finalMods.push(3072);
   if (dAbil === "マルチスケイル" && defHPFull) finalMods.push(M(0.5));
   if (dAbil === "こおりのりんぷん" && category === "特殊") finalMods.push(M(0.5));
   if (dAbil === "もふもふ" && contact) finalMods.push(M(0.5));
@@ -262,6 +275,10 @@ export function computeDamage(p: DamageParams): DamageResult | null {
   if (dAbil === "パンクロック" && flags.includes("sound")) finalMods.push(M(0.5));
   if (dAbil === "もふもふ" && moveType === "ほのお") finalMods.push(M(2));
   if (extraMul !== 1) finalMods.push(M(extraMul));
+  // 半減きのみ（持ち物なので かたやぶり でも消えない）。本家と同じく最終補正の最後に掛ける
+  const berryType = RESIST_BERRY[defItem];
+  const berry = !!berryType && berryType === moveType && (eff > 1 || berryType === "ノーマル");
+  if (berry) finalMods.push(2048);
   const finalMod = chainMods(finalMods);
 
   // へんげんじざい／リベロは自分が撃つ技のタイプになるので、どの技でも一致する。
@@ -279,7 +296,7 @@ export function computeDamage(p: DamageParams): DamageResult | null {
     if (burn && category === "物理" && atkAbility !== "こんじょう" && moveName !== "からげんき") d = Math.floor(d / 2);
     rolls.push(pokeRound(Math.max(1, (d * finalMod) / 4096)));
   }
-  return { rolls, eff, immune: false };
+  return { rolls, eff, immune: false, ...(berry ? { berry: defItem } : {}) };
 }
 
 export interface KoResult {
@@ -306,38 +323,55 @@ export interface KoOptions {
   actions?: KoAction[];
   /** HP満タンで受ける1発目だけ乱数が変わるとき（マルチスケイル等）の、その1発目の乱数 */
   fullHpFirst?: number[];
+  /** HPに関係なく、全体で最初の1発だけ乱数が変わるときの、その1発目の乱数
+   *  （半減きのみ＝食べたらなくなる／はたきおとす＝落としたら2発目から威力が戻る）。
+   *  HP満タンで受けて fullHpFirst もあるときは、そちらを使う */
+  firstRolls?: number[];
   /** 最初の行動の前に受けるダメージ（ステルスロック） */
   preDamage?: number;
   /** HP満タンから倒れる一撃を1で耐える（きあいのタスキ／がんじょう） */
   sturdy?: boolean;
   /** 最初の1発を無効化し、代わりに最大HPの1/8を受ける（ばけのかわ） */
   disguise?: boolean;
+  /** HPが半分以下になったとき1回だけ回復する量（オボンのみ＝最大HPの1/4） */
+  pinchHeal?: number;
+  /** 行動を受けて倒れなかったとき、そのターンの終わりに回復する量（たべのこし＝最大HPの1/16） */
+  endHeal?: number;
   /** 何回の行動まで調べるか（既定10）。逆算で何度も回すときは小さくして速くする */
   maxActions?: number;
 }
 
+/* 確定数のDPの「状態」は 残りHP と きのみ（pinchHeal）がまだあるか の組。
+   1つの数にまとめて Map のキーにする（残りHP×2 ＋ きのみが残っていれば1）。 */
+const stateKey = (rem: number, berry: number) => rem * 2 + berry;
+
 /** 1発ぶん当てる。残りHPの分布を受け取り、当てたあとの分布と、この1発で倒れた確率を返す */
 function applyHit(
   dist: Map<number, number>, rolls: number[], hp: number,
-  o: { sturdy: boolean; fullHp?: number[]; disguiseDmg?: number },
+  o: { sturdy: boolean; fullHp?: number[]; first?: number[]; disguiseDmg?: number; pinchHeal: number },
 ): { next: Map<number, number>; ko: number } {
   const next = new Map<number, number>();
   let ko = 0;
-  const add = (r: number, p: number) => {
-    if (r <= 0) ko += p;
-    else next.set(r, (next.get(r) || 0) + p);
+  const add = (r: number, berry: number, p: number) => {
+    if (r <= 0) { ko += p; return; }
+    // オボンのみ: 半分以下になったら（倒れていなければ）すぐ食べて回復する。連続技なら次の発の前
+    if (berry && r * 2 <= hp) { r = Math.min(hp, r + o.pinchHeal); berry = 0; }
+    const k = stateKey(r, berry);
+    next.set(k, (next.get(k) || 0) + p);
   };
-  for (const [rem, prob] of dist) {
+  for (const [key, prob] of dist) {
+    const rem = key >> 1;
+    const berry = key & 1;
     // ばけのかわ: 乱数に関係なく最大HPの1/8だけ受ける
-    if (o.disguiseDmg !== undefined) { add(rem - o.disguiseDmg, prob); continue; }
-    // HP満タンで受ける1発だけ乱数が変わる（マルチスケイル等）
-    const rs = rem === hp && o.fullHp ? o.fullHp : rolls;
+    if (o.disguiseDmg !== undefined) { add(rem - o.disguiseDmg, berry, prob); continue; }
+    // HP満タンで受ける1発だけ乱数が変わる（マルチスケイル等）。最初の1発だけ変わるもの（半減きのみ等）
+    const rs = rem === hp && o.fullHp ? o.fullHp : o.first ?? rolls;
     const pp = prob / rs.length;
     for (const d of rs) {
       let nr = rem - d;
       // タスキ／がんじょう: 満タンから倒れる一撃は1で耐える
       if (o.sturdy && rem === hp && nr <= 0) nr = 1;
-      add(nr, pp);
+      add(nr, berry, pp);
     }
   }
   return { next, ko };
@@ -353,12 +387,16 @@ export function koAnalysis(rolls: number[], hp: number, opts: KoOptions = {}): K
   if (!rolls.length || hp <= 0) return null;
   const actions: KoAction[] = opts.actions ?? [{ weight: 1, hits: [rolls] }];
   const sturdy = !!opts.sturdy;
+  const pinchHeal = Math.max(0, opts.pinchHeal ?? 0);
+  const endHeal = Math.max(0, opts.endHeal ?? 0);
   const start = Math.max(0, hp - (opts.preDamage ?? 0));
 
   // 1回の行動で与えるダメージの幅（最初の行動の見た目どおり。ばけのかわは含めない）
   const sumOf = (a: KoAction, pick: (r: number[]) => number) =>
     a.hits.reduce((s, r, i) => {
-      const rr = i === 0 && start === hp && opts.fullHpFirst ? opts.fullHpFirst : r;
+      const rr = i !== 0 ? r
+        : start === hp && opts.fullHpFirst ? opts.fullHpFirst
+        : opts.firstRolls ?? r;
       return s + pick(rr);
     }, 0);
   const min = Math.min(...actions.map((a) => sumOf(a, (r) => r[0])));
@@ -370,14 +408,18 @@ export function koAnalysis(rolls: number[], hp: number, opts: KoOptions = {}): K
     return { min, max, verdict: "設置で倒れる", detail: "", ...pct, cum: [1] };
   }
 
-  let dist = new Map<number, number>([[start, 1]]);
+  // 出てきた時点（ステロを受けたあと）で半分以下なら、オボンのみをすぐ食べる
+  let berry0 = pinchHeal > 0 ? 1 : 0;
+  let start1 = start;
+  if (berry0 && start1 * 2 <= hp) { start1 = Math.min(hp, start1 + pinchHeal); berry0 = 0; }
+  let dist = new Map<number, number>([[stateKey(start1, berry0), 1]]);
   let disguise = !!opts.disguise;
   let first = true;
   const cum: number[] = [];
   let cumKO = 0;
   const limit = opts.maxActions ?? 10;
   for (let n = 1; n <= limit; n++) {
-    const merged = new Map<number, number>();
+    let merged = new Map<number, number>();
     let ko = 0;
     const disguiseNow = disguise;
     for (const a of actions) {
@@ -387,12 +429,23 @@ export function koAnalysis(rolls: number[], hp: number, opts: KoOptions = {}): K
         const r = applyHit(d, a.hits[i], hp, {
           sturdy,
           fullHp: isFirst ? opts.fullHpFirst : undefined,
+          first: isFirst ? opts.firstRolls : undefined,
           disguiseDmg: isFirst && disguiseNow ? Math.floor(hp / 8) : undefined,
+          pinchHeal,
         });
         ko += r.ko * a.weight;
         d = r.next;
       }
-      for (const [rem, p] of d) merged.set(rem, (merged.get(rem) || 0) + p * a.weight);
+      for (const [k, p] of d) merged.set(k, (merged.get(k) || 0) + p * a.weight);
+    }
+    // たべのこし: 倒れずにターンを終えたら回復する
+    if (endHeal > 0) {
+      const healed = new Map<number, number>();
+      for (const [k, p] of merged) {
+        const nk = stateKey(Math.min(hp, (k >> 1) + endHeal), k & 1);
+        healed.set(nk, (healed.get(nk) || 0) + p);
+      }
+      merged = healed;
     }
     first = false;
     disguise = false;
@@ -405,7 +458,10 @@ export function koAnalysis(rolls: number[], hp: number, opts: KoOptions = {}): K
   cum.forEach((c, i) => { if (!verdict && c >= 0.999999) verdict = `確定${i + 1}発`; });
   const firstChance = cum.findIndex((c) => c > 0);
   if (firstChance >= 0 && verdict !== `確定${firstChance + 1}発`) {
-    detail = `乱数${firstChance + 1}発（${(cum[firstChance] * 100).toFixed(1)}%）`;
+    // 0.0% や 100.0% と出ると「倒せない／確定」と読み違えるので、端は言葉で出す
+    const p = cum[firstChance] * 100;
+    const label = p < 0.1 ? "0.1%未満" : p > 99.9 ? "99.9%超" : `${p.toFixed(1)}%`;
+    detail = `乱数${firstChance + 1}発（${label}）`;
   }
   if (!verdict) verdict = `確定${limit}発超`;
   return { min, max, verdict, detail, ...pct, cum };

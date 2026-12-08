@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { RosterEntry } from "../types";
 import { useStore } from "../store";
-import { usePersistedState } from "../uiState";
+import { dropPersisted, loadPersisted, usePersistedState } from "../uiState";
 import { CONFIRMED } from "../data/confirmed";
 import { abilitySummary } from "../data/abilities";
 import { RANK_MAX, RANK_MIN, TYPES, TYPE_COLORS, calcStat, rankLabel, rankMul, rankMulLabel, realStats } from "../data/game";
@@ -112,11 +112,33 @@ function SpeedNeed({ entry, targetName, targetSpeed, speedAt, onApply }: {
   );
 }
 
+/** 持ち物で素早さが変わるか。スカーフは×1.5、くろいてっきゅうは×0.5 */
+const holdsScarf = (e: RosterEntry) => e.item.trim() === "こだわりスカーフ";
+const holdsIronBall = (e: RosterEntry) => e.item.trim() === "くろいてっきゅう";
+
 export function SpeedTab() {
   const { roster, updateEntry } = useStore();
-  // 個体ごとの スカーフ / ランク設定（リロードしても残す）
+  /* スカーフは個体の持ち物（チーム管理）から自動で入れる。チェックで付け外しした個体だけ、
+     持ち物と違う仮定として覚えておく（key → 付けるか）。
+     以前は持ち物と関係なく、この画面のチェックだけで決めていた（spd.scarf）。そのとき付けていた
+     ものは仮定として引き継ぐ（外していた＝以前の既定なので引き継がない） */
   const isObj = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
-  const [scarf, setScarf] = usePersistedState<Record<string, boolean>>("spd.scarf", {}, isObj);
+  const [scarfOv, setScarfOv] = usePersistedState<Record<string, boolean>>(
+    "spd.scarfOv",
+    () => Object.fromEntries(Object.entries(loadPersisted<Record<string, boolean>>("spd.scarf", {}, isObj))
+      .filter(([, v]) => v === true)),
+    isObj,
+  );
+  useEffect(() => { dropPersisted(["spd.scarf"]); }, []);
+  const scarfOn = (e: RosterEntry) => scarfOv[e.key] ?? holdsScarf(e);
+  const setScarf = (e: RosterEntry, on: boolean) =>
+    setScarfOv((p) => {
+      const next = { ...p };
+      if (on === holdsScarf(e)) delete next[e.key]; // 持ち物どおりに戻したら仮定を消す
+      else next[e.key] = on;
+      return next;
+    });
+  // 個体ごとのSランク（リロードしても残す）
   const [rank, setRank] = usePersistedState<Record<string, number>>("spd.rank", {}, isObj);
   // 内定リファレンスの素早さライン
   const [line, setLine] = usePersistedState<RefLine>(
@@ -151,7 +173,8 @@ export function SpeedTab() {
   const effSpeed = (e: RosterEntry, sAp: number): number => {
     const form = e.forms[e.activeForm];
     let s = realStats(form.base, { ...e.ap, S: sAp }, e.nature).S;
-    if (scarf[e.key]) s = Math.floor(s * 1.5);
+    if (scarfOn(e)) s = Math.floor(s * 1.5);
+    if (holdsIronBall(e)) s = Math.floor(s * 0.5);
     return rankMul(s, rank[e.key] ?? 0);
   };
   const targetMon = CONFIRMED.find((c) => c.name === target);
@@ -159,21 +182,29 @@ export function SpeedTab() {
     ? (targetScarf ? Math.floor(refSpeed(targetMon.base.S, targetLine) * 1.5) : refSpeed(targetMon.base.S, targetLine))
     : 0;
 
+  /** 実数値から変えている条件の表記。スカーフが持ち物でなくこの画面の仮定なら「仮定」と添える */
+  const speedMods = (e: RosterEntry): string => {
+    const r = rank[e.key] ?? 0;
+    return [
+      scarfOn(e) && (holdsScarf(e) ? "スカーフ×1.5" : "スカーフ×1.5（仮定）"),
+      !scarfOn(e) && holdsScarf(e) && "スカーフなしで計算",
+      holdsIronBall(e) && "くろいてっきゅう×0.5",
+      r !== 0 && `S${rankLabel(r)}(${rankMulLabel(r)})`,
+    ].filter(Boolean).join(" ");
+  };
   const rosterRow = (e: RosterEntry): SpeedRow => {
     const form = e.forms[e.activeForm];
     const base = realStats(form.base, e.ap, e.nature).S;
     let s = base;
-    if (scarf[e.key]) s = Math.floor(s * 1.5);
+    if (scarfOn(e)) s = Math.floor(s * 1.5);
+    if (holdsIronBall(e)) s = Math.floor(s * 0.5);
     s = rankMul(s, rank[e.key] ?? 0);
-    const mods: string[] = [];
-    if (scarf[e.key]) mods.push("スカーフ×1.5");
-    const r = rank[e.key] ?? 0;
-    if (r !== 0) mods.push(`S${rankLabel(r)}(${rankMulLabel(r)})`);
+    const mods = speedMods(e);
     return {
       key: e.key,
       label: `${displayName(e.name, form.form)}${e.nickname ? `「${e.nickname}」` : ""}`,
       detail: `実数値${base}`,
-      mods: mods.length ? mods.join(" ") : undefined,
+      mods: mods || undefined,
       types: form.types,
       abilities: splitAbility(form.ability),
       isMega: form.form.startsWith("メガ"),
@@ -229,7 +260,7 @@ export function SpeedTab() {
     return list
       .filter((r) => r.kind !== "ref" || matchesRef(r))
       .sort((a, b) => b.speed - a.speed);
-  }, [sortedRoster, scarf, rank, line, onlyMine, q, typeFilter, megaMode, ability]);
+  }, [sortedRoster, scarfOv, rank, line, onlyMine, q, typeFilter, megaMode, ability]);
 
   /** 絞り込みに出す特性。内定表＋自分の個体に実際に出てくるものだけを、多い順に */
   const abilityOptions = useMemo(() => {
@@ -322,8 +353,8 @@ export function SpeedTab() {
         )}
         {sortedRoster.length > 0 && (
           <div className="small muted" style={{ marginBottom: 4 }}>
-            スカーフ・Sランクはこの画面だけの仮定です。APを変えた場合は、
-            この個体（チーム管理の手持ち・控え）にそのまま保存されます。
+            スカーフ（くろいてっきゅう）は持ち物から自動で入ります。ここでのスカーフの付け外しとSランクは
+            この画面だけの仮定です。APを変えた場合は、この個体（チーム管理の手持ち・控え）にそのまま保存されます。
           </div>
         )}
         {/* 1体を1行にまとめ、スカーフ・Sランク・APはタップで開いて変える。
@@ -334,7 +365,7 @@ export function SpeedTab() {
           const base = realStats(form.base, e.ap, e.nature).S;
           const isOpen = openRows.includes(e.key);
           const r = rank[e.key] ?? 0;
-          const mods = [scarf[e.key] && "スカーフ×1.5", r !== 0 && `S${rankLabel(r)}(${rankMulLabel(r)})`].filter(Boolean).join(" ");
+          const mods = speedMods(e);
           return (
             <div key={e.key} className="spd-mon">
               <button
@@ -360,8 +391,8 @@ export function SpeedTab() {
                 <div className="spd-mon-body">
                   <div className="row">
                     <label className="row tight small" style={{ cursor: "pointer" }}>
-                      <input type="checkbox" checked={!!scarf[e.key]} onChange={(ev) => setScarf((p) => ({ ...p, [e.key]: ev.target.checked }))} />
-                      こだわりスカーフ
+                      <input type="checkbox" checked={scarfOn(e)} onChange={(ev) => setScarf(e, ev.target.checked)} />
+                      こだわりスカーフ{holdsScarf(e) ? "（持ち物）" : ""}
                     </label>
                     <div className="row tight small spd-rank">
                       <span>Sランク</span>

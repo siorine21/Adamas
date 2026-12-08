@@ -87,7 +87,7 @@ function run(name, sc) {
     atkTypes: attacker.types.map((t) => JP_TYPE[t]),
     defTypes: defender.types.map((t) => JP_TYPE[t]),
     category: physical ? "物理" : "特殊",
-    item: "", defItem: "",
+    item: "", defItem: sc.jpDefItem ?? "",
     crit: false, weather: "なし", field: "なし", burn: false, wall: false,
     contact: !!move.flags?.contact,
     atkAbility: sc.jpAtkAbility ?? "", defAbility: sc.jpDefAbility ?? "",
@@ -110,6 +110,11 @@ function run(name, sc) {
     const full = smogonHits(sc, { ability: "Multiscale" }).hits[0];
     const first = [{ weight: 1, hits: [full, ...base.hits.slice(1)] }];
     schedule = [first, ...schedule.slice(1)];
+  }
+  if (sc.itemFirstOnly) {
+    // 1発目だけ持ち物が効く（半減きのみは食べる／はたきおとすは落とす）。2発目からは持ち物なしの乱数
+    const bare = smogonHits(sc, { item: undefined }, sc.smogonHits).hits;
+    schedule = [schedule[0], ...Array(N - 1).fill([{ weight: 1, hits: bare }])];
   }
   const want = convolve(hp - pre, schedule);
 
@@ -140,6 +145,10 @@ run("ステロ込み（4倍弱点の相手）", { atk: "Kingambit", atkOpts: S, 
 // --- マルチスケイル（満タンの1発目だけ半減） ---
 run("マルチスケイル（2発目からは半減しない）", { atk: "Kingambit", atkOpts: S, def: "Dragonite", defOpts: D, move: "Iron Head", jpMove: "アイアンヘッド", jpDefAbility: "マルチスケイル", multiscaleFirst: true });
 run("マルチスケイル＋ステロ（満タンでないので半減しない）", { atk: "Kingambit", atkOpts: S, def: "Dragonite", defOpts: D, move: "Iron Head", jpMove: "アイアンヘッド", jpDefAbility: "マルチスケイル", multiscaleFirst: true, stealthRock: true, srEff: 2 });
+
+// --- 1発目で持ち物がなくなるもの ---
+run("オッカのみ（1発目だけ半減・2発目からは等倍）", { atk: "Heatran", atkOpts: { level: 50, nature: "Modest", evs: { spa: 252 } }, def: "Corviknight", defOpts: { ...D, item: "Occa Berry" }, move: "Flamethrower", jpMove: "かえんほうしゃ", jpDefItem: "オッカのみ", itemFirstOnly: true });
+run("はたきおとす（1発目だけ×1.5・2発目からは落としたあと）", { atk: "Kingambit", atkOpts: S, def: "Gholdengo", defOpts: { ...D, item: "Leftovers" }, move: "Knock Off", jpMove: "はたきおとす", jpDefItem: "とつげきチョッキ", itemFirstOnly: true });
 
 console.log(`\n一致 ${pass} / 不一致 ${fail}`);
 if (fail) process.exit(1);

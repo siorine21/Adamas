@@ -17,6 +17,15 @@ import {
   type DamageParams, type DamageResult, type KoAction, type KoResult,
 } from "./calc";
 import { MULTI_HIT } from "./data/multiHit";
+import { MEGA_STONE_NAMES, hasItem } from "./data/items";
+
+/** 受ける側の持ち物で、確定数に効く回復。量は最大HPから決まる */
+function healOf(item: string, hp: number): { pinch: number; end: number; label?: string } {
+  if (item === "オボンのみ") return { pinch: Math.floor(hp / 4), end: 0, label: "オボンのみ（HPが半分以下で1/4回復）" };
+  if (item === "オレンのみ") return { pinch: 10, end: 0, label: "オレンのみ（HPが半分以下で10回復）" };
+  if (item === "たべのこし") return { pinch: 0, end: Math.max(1, Math.floor(hp / 16)), label: "たべのこし（毎ターン1/16回復）" };
+  return { pinch: 0, end: 0 };
+}
 
 /** 連続技の回数の指定。"auto" は技の既定（固定回数・2〜5回ならランダム・スキルリンクなら最大） */
 export type HitsChoice = "auto" | number;
@@ -142,11 +151,26 @@ export function analyzeAttack(
     return { result: first, ko: null, preDamage, notes };
   }
 
+  /* 1発目で持ち物がなくなるもの。2発目からは持ち物なしで計算する。
+     ・半減きのみ … 1発目で食べる（効果バツグンのときだけ。食べなければ残る）
+     ・はたきおとす … 当てた相手の持ち物を落とす（メガストーンは落とせない）。
+       落としたあとは威力が戻り、オボンのみ・たべのこしも効かない（オボンは食べる前に落ちる） */
+  const knockOff = params.moveName === "はたきおとす"
+    && hasItem(params.defItem) && !MEGA_STONE_NAMES.has(params.defItem);
+  const itemGone = knockOff || !!first.berry;
+  const later = (power: number) =>
+    computeDamage({ ...params, power, defHPFull: false, ...(itemGone ? { defItem: "" } : {}) });
+  if (first.berry) notes.push(`${first.berry}で1発目だけ半減（食べたあとは等倍）`);
+  if (knockOff) notes.push(`はたきおとすで${params.defItem}を落とす（2発目からは威力×1.5なし・持ち物の効果なし）`);
+  // 回復する持ち物（オボンのみ・たべのこし）。落とされたら効かない
+  const heal = knockOff ? { pinch: 0, end: 0 } : healOf(params.defItem, hp);
+  if (heal.label) notes.push(`${heal.label}込みの確定数`);
+
   // 連続技の組み立て
   const hi = hitsInfo(params.moveName, params.atkAbility, extras.hits);
-  const normalRolls = calc(params.power, false)?.rolls ?? first.rolls;
+  const normalRolls = later(params.power)?.rolls ?? first.rolls;
   const rollsFor = (i: number): number[] =>
-    hi?.escalating ? (calc(params.power * (i + 1), false)?.rolls ?? normalRolls) : normalRolls;
+    hi?.escalating ? (later(params.power * (i + 1))?.rolls ?? normalRolls) : normalRolls;
   const hitsOf = (k: number) => Array.from({ length: k }, (_, i) => rollsFor(i));
 
   let actions: KoAction[];
@@ -184,9 +208,13 @@ export function analyzeAttack(
   const ko = koAnalysis(first.rolls, hp, {
     actions,
     fullHpFirst,
+    // 1発目だけ持ち物が効く（半減きのみ・はたきおとす）。満タンなら fullHpFirst と同じ乱数
+    firstRolls: itemGone ? first.rolls : undefined,
     preDamage,
     sturdy,
     disguise,
+    pinchHeal: heal.pinch,
+    endHeal: heal.end,
     maxActions: extras.maxActions,
   });
   const hitsAuto = hi ? hitsInfo(params.moveName, params.atkAbility, "auto") : undefined;

@@ -459,12 +459,26 @@ export function DexTab() {
     return parts.length > 0 ? parts.join(" / ") : "未設定";
   }, [megaMode, ability, moveFilter, minCoverage, typeFilter, typeMode, shapeF, eggF, colorF]);
 
-  /** 図鑑から自軍へ。star=true なら★手持ちとして入れる */
-  const add = (speciesName: string, form: string, star: boolean) => {
-    const e = entryFromDex(speciesName);
+  /** 図鑑から自軍へ。star=true なら★手持ちとして入れる。
+   *  入れる姿は、行のフォルム切替で選んでいればその姿、選んでいなければ通常の姿。
+   *  合計順などで並べるとメガの姿が行の代表に出るが、それをそのまま入れると
+   *  ガブリアスもカイリューもメガで入ってしまう（メガシンカは1戦に1体まで）。
+   *  ただし統一のタイプがメガで初めて付く系統（はがね統一のグソクムシャ等）は、
+   *  そのタイプを持つ姿で入れる（その姿で使うために入れるので）。 */
+  const addFormIndex = (sp: Species): number => {
+    const chosen = picked[sp.name];
+    const i = chosen ? sp.forms.findIndex((f) => f.form === chosen) : -1;
+    if (i >= 0) return i;
+    if (mainType && !sp.forms[0]?.types.includes(mainType)) {
+      return Math.max(0, sp.forms.findIndex((f) => f.types.includes(mainType)));
+    }
+    return 0;
+  };
+  const add = (sp: Species, star: boolean) => {
+    const e = entryFromDex(sp.name);
     if (!e) return;
-    const idx = e.forms.findIndex((f) => f.form === form);
-    if (idx >= 0) e.activeForm = idx;
+    const form = sp.forms[addFormIndex(sp)]?.form;
+    e.activeForm = Math.max(0, e.forms.findIndex((f) => f.form === form));
     e.starred = star;
     addEntry(e);
   };
@@ -732,7 +746,9 @@ export function DexTab() {
         <div className={`dex-list ${compact ? "compact" : ""}`}>
         {list.map(({ sp, forms, sel, hitMoves }) => {
           const isOpen = open.includes(sp.name);
-          const isOwned = owned.has(`${sp.name}/${sel.form}`);
+          // 「自軍」は系統で見る。追加は通常の姿で入るので、行にメガが出ていても印が付くように
+          const isOwned = sp.forms.some((f) => owned.has(`${sp.name}/${f.form}`));
+          const addLabel = sp.forms[addFormIndex(sp)]?.label ?? sp.name;
           // 別タイプの統一チームを開いているときは、その図鑑から入れられない
           const offType = !fits(sp.name);
           const offReason = `このチームは${mainType}統一です（${sp.name}は${mainType}を持ちません）`;
@@ -758,17 +774,17 @@ export function DexTab() {
                   )}
                   <button
                     className="btn small"
-                    title={offType ? offReason : starDisabled ? "★手持ちは最大6体まで" : "★手持ちに直接追加"}
+                    title={offType ? offReason : starDisabled ? "★手持ちは最大6体まで" : `${addLabel}を★手持ちに追加`}
                     disabled={starDisabled || offType}
-                    onClick={() => add(sp.name, sel.form, true)}
+                    onClick={() => add(sp, true)}
                   >
                     ★手持ち
                   </button>
                   <button
                     className="btn small"
-                    title={offType ? offReason : "控えへ追加"}
+                    title={offType ? offReason : `${addLabel}を控えへ追加`}
                     disabled={offType}
-                    onClick={() => add(sp.name, sel.form, false)}
+                    onClick={() => add(sp, false)}
                   >
                     ＋控え
                   </button>

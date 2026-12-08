@@ -1044,6 +1044,26 @@ input.tool-num { width: 62px; text-align: right; }
 /* 仮想敵のお気に入り。呼び出しと保存・上書き・削除を1行に */
 .fav-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 
+/* ダメージ計算の 持ち物・特性（自軍・仮想敵のパネルに置く）。スマホでも2つを横に並べる */
+.build-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; margin-top: 2px; }
+.build-row > .fld { margin: 4px 0; min-width: 0; }
+.build-note { grid-column: 1 / -1; line-height: 1.5; }
+.build-note .linkish { margin-left: 4px; }
+
+/* 結果のそばの「計算に入れている条件」。持ち主ごとにまとめ、ここで変えた条件は黄色 */
+.used-conds {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  margin: 0 0 8px; padding: 0 0 8px; border-bottom: 1px dashed var(--line);
+}
+.used-head { flex-basis: 100%; }
+.used-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.used-chip {
+  padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--ink);
+}
+.used-chip.changed { border-color: rgba(217, 164, 65, .6); color: var(--amber); }
+.used-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+
 /* ---------- 択一の切替（Segmented） ----------
    与ダメ／被ダメ・ツールの種類・図鑑のタイプ・メガ絞り込みなど、1つだけ選ぶ切替は
    すべてこの見た目にそろえる。選択中は見出しのタブと同じ青。
