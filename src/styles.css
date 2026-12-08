@@ -1148,3 +1148,58 @@ input.tool-num { width: 62px; text-align: right; }
 .theme-members { display: flex; flex-wrap: wrap; gap: 4px; }
 /* 図鑑の行の分類（「コブラポケモン」等）。名前の後ろに小さく */
 .dex-genus { display: block; font-weight: 400; margin-top: 1px; }
+
+/* ---------- AP の「よくある振り方」と、それに合う性格 ----------
+   1回押せば A32・S32・H2 などが入る。性格の候補は配分が振り方と同じときだけ出る */
+.ap-presets { margin: 6px 0 4px; }
+.preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.preset-label { flex: 0 0 auto; margin-right: 2px; }
+.preset-chip {
+  min-width: 40px; min-height: 34px; padding: 4px 8px;
+  font: inherit; font-size: 12px; font-weight: 700;
+  color: var(--ink); background: var(--panel2);
+  border: 1px solid var(--line); border-radius: 7px; cursor: pointer;
+}
+.preset-chip.nature { font-weight: 400; }
+.preset-chip.on { border-color: var(--steel); color: var(--steel-hi); background: #24384c; }
+.preset-chip:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ---------- 押しやすさ（タップ領域） ----------
+   スマホで指で押すので、操作部品はおおむね高さ32〜40pxにする（Android の推奨は48dp）。
+   見出し・★など見た目を大きくしたくないものは、余白（padding）で当たり判定だけ広げ、
+   同じだけ負の margin で打ち消して並びを変えない。 */
+.wk-head { padding: 10px 0; margin: -10px 0 -8px; min-height: 38px; }
+.star-btn { padding: 8px; margin: -8px -6px -8px -8px; }
+.btn.small { min-height: 34px; }
+.sort-chip { min-height: 32px; }
+.form-chip { min-height: 32px; padding: 4px 8px; }
+.dex-more { min-height: 32px; padding: 6px 4px; }
+.segmented button { min-height: 34px; }
+.mvsel-btn { min-height: 38px; }
+.mvsel-opt { min-height: 38px; }
+.mvsel-search { min-height: 36px; }
+.filter-types button { min-height: 32px; padding: 4px 10px; }
+.checks label, label.row { min-height: 34px; }
+input[type="checkbox"] { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: var(--steel); }
+.linkish { min-height: 32px; }
+.ap-base input[type="number"] { min-height: 32px; }
+input[type="text"]:not(.mvsel-search) { min-height: 36px; }
+.tabbar button { min-height: 40px; }
+
+/* ---------- 画面上部に貼り付くのはタブだけ ----------
+   以前はタイトル行ごと貼り付けていて、画面の13%（124px）を常に使っていた。
+   タイトル行はスクロールで流し、タブ（約52px）だけを残す。 */
+.app-header { position: static; padding: 12px 4px 0; background: none; backdrop-filter: none; }
+.tabbar {
+  position: sticky; top: 0; z-index: 20;
+  margin: 10px -4px 0; padding: 6px 4px;
+  background: linear-gradient(var(--bg) 85%, rgba(20, 23, 28, 0));
+}
+/* 保存に失敗したときは、タイトル行が流れていても気づけるようタブの上に出す */
+.nav-save-error {
+  position: absolute; right: 6px; top: -2px;
+  font-size: 10px; padding: 0 6px; border-radius: 999px;
+  color: #fff; background: var(--red);
+}
+/* 「計算結果まで移動」などで飛んだ先が、貼り付いたタブの裏に隠れないようにする */
+main :where(*) { scroll-margin-top: calc(var(--hdr-h, 0px) + 8px); }

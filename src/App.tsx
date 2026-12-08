@@ -17,6 +17,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "tools", label: "ツール" },
 ];
 
+/** 保存に失敗したときだけ、貼り付いたタブの上に出す（タイトル行はスクロールで流れるため） */
+function NavSaveAlert() {
+  const { saveState, saveError } = useStore();
+  if (saveState !== "error") return null;
+  return <span className="nav-save-error" role="alert" title={saveError ?? undefined}>保存失敗</span>;
+}
+
 function SaveBadge() {
   const { saveState, saveError } = useStore();
   const text =
@@ -58,10 +65,10 @@ export default function App() {
     if (firstTab.current) { firstTab.current = false; return; }
     window.scrollTo(0, scrollPos.current[tab] ?? 0);
   }, [tab]);
-  // 貼り付くヘッダーの高さを CSS 変数に入れる。表の見出し行をその下に貼り付けるため
-  const headerRef = useRef<HTMLElement | null>(null);
+  // 貼り付くタブの高さを CSS 変数に入れる。表の見出し行をその下に貼り付けるため
+  const navRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const el = headerRef.current;
+    const el = navRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const set = () => document.documentElement.style.setProperty("--hdr-h", `${el.offsetHeight}px`);
     set();
@@ -71,25 +78,28 @@ export default function App() {
   }, []);
   return (
     <div className="app">
-      <header className="app-header" ref={headerRef}>
+      <header className="app-header">
         <div className="app-title">
           <h1>アダマス工房</h1>
           <span className="sub">内定ポケモンのチーム構成支援 ／ レギュM-D・Lv50</span>
           <SaveBadge />
         </div>
-        <nav className="tabbar">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={tab === t.id ? "active" : ""}
-              aria-current={tab === t.id ? "page" : undefined}
-              onClick={() => switchTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
       </header>
+      {/* 画面上部に貼り付くのはタブだけ。タイトル行はスクロールで流し、画面を広く使う
+          （以前はタイトル行ごと貼り付いて、常に124pxを使っていた） */}
+      <nav className="tabbar" ref={navRef}>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            className={tab === t.id ? "active" : ""}
+            aria-current={tab === t.id ? "page" : undefined}
+            onClick={() => switchTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+        <NavSaveAlert />
+      </nav>
       {/* 各タブは常時マウントし表示切替のみ行う（タブ移動で入力状態が初期化されないように） */}
       <main>
         <div style={{ display: tab === "team" ? "block" : "none" }}><TeamTab /></div>

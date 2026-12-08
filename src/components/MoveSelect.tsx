@@ -11,7 +11,8 @@ interface Props {
   onChange: (name: string) => void;
   placeholder?: string;
   style?: CSSProperties; // ラッパー（flexレイアウト等）
-  searchable?: boolean; // ポップアップ内に検索欄を出す（候補が多い時）
+  /** ポップアップ内に検索欄を出す。省略時は候補が12件を超えたら出す（SelectMenu と同じ） */
+  searchable?: boolean;
   clearLabel?: string; // 先頭に「空にする」行を出す
   onClear?: () => void;
   manualLabel?: string; // 末尾に「手動入力」行を出す
@@ -21,12 +22,20 @@ interface Props {
   manualActive?: boolean; // 手動入力モード表示
 }
 
+/** 分類の読み。分類は漢字なので、ひらがなで打っても当たるようにする */
+const CAT_ALIAS: Record<string, string> = {
+  "ぶつり": "物理", "とくしゅ": "特殊", "へんか": "変化",
+  "ブツリ": "物理", "トクシュ": "特殊", "ヘンカ": "変化",
+};
+
 /** タイプ色バッジ付きのカスタム技ドロップダウン。
  *  ネイティブ <select> は option に背景色が付けられない（特にiOS）ため自前で描画する。 */
 export function MoveSelect({
-  moves, value, onChange, placeholder, style, searchable,
+  moves, value, onChange, placeholder, style, searchable: searchableProp,
   clearLabel, onClear, manualLabel, onManual, manualActive, extraLabel, onExtra,
 }: Props) {
+  // 覚える技は60件前後あり、指でたどると時間がかかるので、既定で検索欄を出す
+  const searchable = searchableProp ?? moves.length > 12;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -59,10 +68,12 @@ export function MoveSelect({
     if (!open) setQuery("");
   }, [open, searchable]);
 
+  /* 技名のほか、タイプ（「じめん」）や分類（「とくしゅ」→特殊）でも引ける。
+     空白で区切ると AND（「じめん ぶつり」で じめんの物理技）。ひらがなでもよい */
   const filtered = useMemo(() => {
-    if (!query.trim()) return moves;
-    const hit = kanaMatcher(query);
-    return moves.filter((m) => hit(m.name));
+    const words = query.trim().split(/\s+/).filter(Boolean).map((w) => kanaMatcher(CAT_ALIAS[w] ?? w));
+    if (words.length === 0) return moves;
+    return moves.filter((m) => words.every((hit) => hit(m.name) || hit(m.type) || hit(m.cat)));
   }, [moves, query]);
 
   const close = () => setOpen(false);
@@ -98,7 +109,7 @@ export function MoveSelect({
               ref={searchRef}
               className="mvsel-search"
               type="text"
-              placeholder="技を検索…"
+              placeholder="技名・タイプで検索（例: じめん）…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />

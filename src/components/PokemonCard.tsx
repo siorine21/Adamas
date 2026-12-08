@@ -7,6 +7,7 @@ import { displayName, entryFitsMainType, findDex } from "../data/roster";
 import { MoveEditor, moveOptionsFor } from "./MoveEditor";
 import { SelectMenu } from "./SelectMenu";
 import { ApBudgetBar, ApEditor } from "./ApEditor";
+import { ApPresets } from "./ApPresets";
 import { ITEM_BY_NAME, ITEM_SUGGESTIONS } from "../data/items";
 import { abilitySummary } from "../data/abilities";
 import { AbilityNote } from "./AbilityNote";
@@ -211,6 +212,14 @@ export function PokemonCard({ entry, starDisabled, itemDuplicated, collapsed, on
 
       {/* 能力値 / AP。入力は ApEditor に集約している（ダメージ計算・素早さ比較と共通） */}
       <div className="sub-head">能力値・AP配分（HABCDS）</div>
+      <ApPresets
+        ap={entry.ap}
+        base={form.base}
+        nature={entry.nature}
+        locked={entry.apLocked}
+        onAp={(ap) => updateEntry(entry.key, { ap })}
+        onNature={(n) => updateEntry(entry.key, { nature: n })}
+      />
       <ApBudgetBar entry={entry} />
       <ApEditor entry={entry} />
 

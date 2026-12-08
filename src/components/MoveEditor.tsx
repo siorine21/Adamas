@@ -62,8 +62,8 @@ export function MoveEditor({ move, options, onChange, duplicated, exclude }: Pro
   const used = new Set(exclude ?? []);
   const pool = (showAll || offList ? MOVE_LIB : options)
     .filter((o) => o.name === move?.name || !used.has(o.name));
-  // 候補が多い（全ライブラリ等）の時はポップアップ内に検索欄を出す
-  const useSearch = pool.length > 150;
+  // 候補が12件を超えたらポップアップ内に検索欄を出す（覚える技でも60件前後ある）
+  const useSearch = pool.length > 12;
   // ライブラリにも無い名前＝完全な手動入力
   const isCustom = !!move && move.name !== "" && !inLib;
   const [manual, setManual] = useState(false);

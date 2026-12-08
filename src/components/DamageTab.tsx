@@ -22,6 +22,7 @@ import { ATTACK_ITEMS, DEFENSE_ITEMS, ITEM_BY_NAME, NO_ITEM, hasItem } from "../
 import { TypeMatchup } from "./TypeMatchup";
 import { ApSlider } from "./ApSlider";
 import { ApBudgetBar, ApEditor } from "./ApEditor";
+import { ApPresets } from "./ApPresets";
 import { StepSlider } from "./StepSlider";
 import { NumberInput } from "./NumberInput";
 import { LockButton } from "./LockButton";
@@ -831,8 +832,16 @@ export function DamageTab() {
             summary={apSummary(self.ap)}
           >
             <div className="small muted" style={{ marginBottom: 6 }}>
-              ここで変えたAPは、この個体（チーム管理の手持ち・控え）にそのまま保存されます。
+              ここで変えたAP・性格は、この個体（チーム管理の手持ち・控え）にそのまま保存されます。
             </div>
+            <ApPresets
+              ap={self.ap}
+              base={selfForm.base}
+              nature={self.nature}
+              locked={self.apLocked}
+              onAp={(ap) => updateEntry(self.key, { ap })}
+              onNature={(n) => updateEntry(self.key, { nature: n })}
+            />
             <ApBudgetBar entry={self} />
             <ApEditor entry={self} />
           </Panel>
@@ -879,6 +888,15 @@ export function DamageTab() {
                 </div>
               )}
               {buildRow("threat")}
+              {/* 相手は選ぶたびに 無補正・AP0 から始まるので、よくある振り方をすぐ入れられるようにする */}
+              <ApPresets
+                ap={threat.ap}
+                base={threat.base}
+                nature={threat.nature}
+                locked={threatApLocked}
+                onAp={(ap) => setThreat((p) => ({ ...p, ap }))}
+                onNature={(n) => setThreat((p) => ({ ...p, nature: n }))}
+              />
               {!attackerIsSelf && (
                 <div style={{ marginTop: 8 }}>
                   <div className="small muted">
